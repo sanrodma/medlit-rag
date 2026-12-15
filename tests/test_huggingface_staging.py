@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import yaml
 
 import scripts.deploy_huggingface as deploy_huggingface
 from scripts.deploy_huggingface import (
@@ -52,6 +53,16 @@ def test_huggingface_staging_contains_only_runtime_and_demo_files(tmp_path):
 def test_huggingface_staging_requires_https_repository_url(tmp_path):
     with pytest.raises(ValueError, match="valid HTTPS"):
         build_demo_staging(tmp_path, "http://github.com/example/medlit-rag")
+
+
+def test_space_readme_metadata_uses_supported_colors():
+    readme = Path(__file__).resolve().parents[1] / "README.md"
+    front_matter = readme.read_text(encoding="utf-8").split("---", 2)[1]
+    metadata = yaml.safe_load(front_matter)
+    supported_colors = {"red", "yellow", "green", "blue", "indigo", "purple", "pink", "gray"}
+
+    assert metadata["colorFrom"] in supported_colors
+    assert metadata["colorTo"] in supported_colors
 
 
 def test_deployment_uploads_to_existing_space_without_creating_it(monkeypatch, tmp_path):
