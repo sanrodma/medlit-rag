@@ -1,0 +1,35 @@
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.copilot/
+.vscode/
+.idea/
+
+# Logs and runtime artifacts
+*.log
+logs/
+flagged/
+data/
+eval/results/
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Functional requirements documents
+*FRD*
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db

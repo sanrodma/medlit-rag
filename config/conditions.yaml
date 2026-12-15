@@ -1,0 +1,46 @@
+tiers:
+  very_common:
+    - Hypertension
+    - Type 2 diabetes
+    - Obesity
+    - Asthma
+    - Migraine
+    - Gastro-esophageal reflux disease
+    - Osteoarthritis
+    - Chronic kidney disease
+  common:
+    - Hypothyroidism
+    - Rheumatoid arthritis
+    - Sepsis
+    - Traumatic brain injury
+    - Limb fracture
+    - Heart failure
+    - Atrial fibrillation
+    - Hyperthyroidism
+  uncommon:
+    - Pulmonary embolism
+    - Appendicitis
+    - Alopecia areata
+    - Multiple sclerosis
+    - Crohn disease
+    - Parkinson disease
+    - Systemic lupus erythematosus
+    - Sarcoidosis
+  rare:
+    - Myasthenia gravis
+    - Amyotrophic lateral sclerosis
+    - Cystic fibrosis
+    - Addison disease
+    - Huntington disease
+    - Systemic sclerosis
+    - Marfan syndrome
+    - Sickle cell disease
+  ultra_rare:
+    - Wilson disease
+    - Fabry disease
+    - Pompe disease
+    - Gaucher disease
+    - Niemann-Pick disease type C
+    - Hutchinson-Gilford progeria
+    - Fibrodysplasia ossificans progressiva
+    - Alkaptonuria

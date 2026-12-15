@@ -1,0 +1,23 @@
+name: Deploy Hugging Face demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deployment client
+        run: python -m pip install "huggingface_hub>=0.25,<1"
+      - name: Deploy demo-only staging folder
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          SOURCE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: python scripts/deploy_huggingface.py --repo-id "${{ vars.HF_SPACE_REPO_ID }}" --source-repo-url "$SOURCE_REPO_URL"

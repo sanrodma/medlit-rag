@@ -1,0 +1,129 @@
+from unittest.mock import patch
+from urllib.error import URLError
+
+import pytest
+
+from medlitrag.app import COMMON_EXAMPLES, RARE_EXAMPLES, submit
+from medlitrag.pipeline import MedLitPipeline
+from medlitrag.eval.run_eval import is_abstention
+
+
+def test_answerable_question_has_citation():
+    result = MedLitPipeline().answer("What is hypertension?")
+    assert "[" in result.answer
+
+
+def test_personal_question_is_refused():
+    result = MedLitPipeline().answer("What dose should I take?")
+    assert "does not answer" in result.answer
+
+
+def test_identifier_is_not_sent_to_retrieval_or_generation():
+    pipeline = MedLitPipeline()
+
+    def fail_if_retrieved(*args, **kwargs):
+        raise AssertionError("Identifier-bearing request reached retrieval")
+
+    pipeline.retrieval.retrieve = fail_if_retrieved
+    result = pipeline.answer("Email test@example.com to discuss hypertension")
+
+    assert result.diagnostics.startswith("stage=identifier_refusal")
+    assert "not sent" in result.answer
+
+
+def test_source_and_year_filters_are_applied():
+    result = MedLitPipeline().answer(
+        "What is hypertension?",
+        source="MedlinePlus",
+        publication_year=1900,
+    )
+
+    assert result.diagnostics.startswith("stage=abstention")
+    assert result.evidence_markdown == "No passages retrieved."
+
+
+def test_retrieval_only_mode_returns_a_cited_summary():
+    result = MedLitPipeline().answer("What is hypertension?", retrieval_only=True)
+    assert "retrieval-only summary" in result.answer.lower()
+    assert "force of blood against the artery walls" in result.answer
+    assert "[1]" in result.answer
+
+
+def test_llm_failure_falls_back_to_cited_retrieval_summary():
+    pipeline = MedLitPipeline()
+    backend = pipeline.configure_backend(
+        "openai-compatible",
+        "http://127.0.0.1:1234",
+        model="local-model",
+    )
+    with patch("medlitrag.generation.backends.urlopen", side_effect=URLError("connection failed")):
+        result = pipeline.answer("What is hypertension?", backend=backend)
+
+    assert result.diagnostics.startswith("stage=llm_fallback")
+    assert "retrieval-only summary is shown instead" in result.answer.lower()
+    assert "force of blood against the artery walls" in result.answer
+    assert "[1]" in result.answer
+
+
+@pytest.mark.parametrize("question", COMMON_EXAMPLES + RARE_EXAMPLES)
+def test_new_suggested_questions_have_indexed_evidence(question):
+    result = MedLitPipeline().answer(question, retrieval_only=True)
+    assert result.diagnostics.startswith("stage=retrieval_only")
+    assert result.evidence_markdown != "No passages retrieved."
+
+
+def test_suggested_question_counts_match_requested_sets():
+    assert len(COMMON_EXAMPLES) == 10
+    assert len(RARE_EXAMPLES) == 5
+
+
+def test_scope_refusal_counts_as_expected_abstention():
+    result = MedLitPipeline().answer("What is my diagnosis?")
+    assert is_abstention(result)
+
+
+def test_retrieval_only_has_no_gpu_call():
+    result = MedLitPipeline().answer("What is asthma?", retrieval_only=True)
+    assert "gpu_seconds=0" in result.diagnostics
+
+
+def test_default_backend_is_free_extractive():
+    pipeline = MedLitPipeline()
+    assert pipeline.backend.name == "local-extractive"
+
+
+def test_request_backend_configuration_does_not_mutate_shared_default():
+    pipeline = MedLitPipeline()
+    request_backend = pipeline.configure_backend(
+        "openai-compatible",
+        "http://127.0.0.1:1234",
+        api_key="session-only-key",
+        model="test-model",
+    )
+
+    assert request_backend.name == "openai-compatible"
+    assert request_backend.api_key == "session-only-key"
+    assert pipeline.backend.name == "local-extractive"
+
+
+def test_huggingface_mode_forces_free_backend(monkeypatch):
+    import medlitrag.app as app
+
+    monkeypatch.setattr(app, "HF_SPACE_MODE", True)
+    with patch.object(app.PIPELINE, "configure_backend", wraps=app.PIPELINE.configure_backend) as configure:
+        history, _, diagnostics = submit(
+            "What is hypertension?",
+            [],
+            False,
+            6,
+            "Cloud - OpenAI",
+            "https://api.openai.com/v1",
+            "do-not-use",
+            "model-id",
+            "All",
+            "All",
+        )
+
+    configure.assert_called_once_with("extractive")
+    assert len(history) == 2
+    assert "stage=generation" in diagnostics

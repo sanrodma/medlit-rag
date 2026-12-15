@@ -1,0 +1,9 @@
+MedLit RAG
+
+Data sources:
+- MedlinePlus, U.S. National Library of Medicine. Public-domain topic content.
+- PubMed Central Open Access subset. Text is used only under each article's
+  recorded CC0 or CC BY licence.
+
+No source endorses this project. Source names, URLs and licences are displayed
+with retrieved passages. Apache-2.0 applies to project code, not to source text.

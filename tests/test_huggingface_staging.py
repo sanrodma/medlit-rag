@@ -1,0 +1,50 @@
+import shutil
+from pathlib import Path
+
+import pytest
+
+from scripts.deploy_huggingface import (
+    ALLOWED_ROOT_FILES,
+    RUNTIME_FILES,
+    RUNTIME_PACKAGES,
+    build_demo_staging,
+)
+
+
+def test_huggingface_staging_contains_only_runtime_and_demo_files(tmp_path):
+    source = tmp_path / "source"
+    package = source / "src" / "medlitrag"
+    package.mkdir(parents=True)
+
+    for name in ALLOWED_ROOT_FILES + ("README.md",):
+        (source / name).write_text(name, encoding="utf-8")
+    for name in RUNTIME_FILES:
+        (package / name).write_text(name, encoding="utf-8")
+    for folder, files in RUNTIME_PACKAGES.items():
+        target = package / folder
+        target.mkdir()
+        for name in files:
+            (target / name).write_text(name, encoding="utf-8")
+    (source / "FRD MedLit RAG.pdf").write_text("private planning document", encoding="utf-8")
+    (source / "eval").mkdir()
+
+    staging = build_demo_staging(source, "https://github.com/example/medlit-rag")
+    try:
+        paths = {path.relative_to(staging).as_posix() for path in staging.rglob("*") if path.is_file()}
+        expected = set(ALLOWED_ROOT_FILES) | {"README.md", "medlitrag/repository.py"}
+        expected.update(f"medlitrag/{name}" for name in RUNTIME_FILES)
+        for folder, files in RUNTIME_PACKAGES.items():
+            expected.update(f"medlitrag/{folder}/{name}" for name in files)
+
+        assert paths == expected
+        assert "https://github.com/example/medlit-rag" in (staging / "README.md").read_text(encoding="utf-8")
+        assert "https://github.com/example/medlit-rag" in (
+            staging / "medlitrag" / "repository.py"
+        ).read_text(encoding="utf-8")
+    finally:
+        shutil.rmtree(staging)
+
+
+def test_huggingface_staging_requires_https_repository_url(tmp_path):
+    with pytest.raises(ValueError, match="valid HTTPS"):
+        build_demo_staging(tmp_path, "http://github.com/example/medlit-rag")

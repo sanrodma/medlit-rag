@@ -1,0 +1,21 @@
+embedder: built-in-bm25
+reranker: heuristic
+generator: extractive
+generator_backend: local
+fusion:
+  dense_weight: 1.0
+  lexical_weight: 1.0
+  rrf_k: 60
+retrieval:
+  top_k: 50
+  context_passages: 6
+  abstention_threshold: 0.15
+generation:
+  max_new_tokens: 320
+  temperature: 0.0
+  seed: 42
+language:
+  default: en
+  spanish_enabled: false
+dataset:
+  revision: main

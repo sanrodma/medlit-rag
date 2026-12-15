@@ -1,0 +1,33 @@
+[project]
+name = "medlit-rag"
+version = "0.1.0"
+description = "Citation-grounded RAG demonstration over open MedlinePlus and PMC text"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+  "gradio>=5,<6",
+  "numpy>=1.26,<3",
+  "rank-bm25>=0.2.2,<0.3",
+  "pyyaml>=6,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<9",
+]
+hf = [
+  "huggingface_hub>=0.25,<1",
+]
+reranker = [
+  "sentence-transformers>=3,<6",
+]
+
+[project.scripts]
+medlit-ingest = "medlitrag.ingest.run:main"
+medlit-index = "medlitrag.index:main"
+medlit-evaluate = "medlitrag.eval.run_eval:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
