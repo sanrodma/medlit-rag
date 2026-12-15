@@ -65,6 +65,14 @@ def test_space_readme_metadata_uses_supported_colors():
     assert metadata["colorTo"] in supported_colors
 
 
+def test_huggingface_numpy_pin_supports_python_310():
+    requirements = (Path(__file__).resolve().parents[1] / "requirements.txt").read_text(
+        encoding="utf-8"
+    )
+
+    assert "numpy==2.2.6" in requirements.splitlines()
+
+
 def test_deployment_uploads_to_existing_space_without_creating_it(monkeypatch, tmp_path):
     api = Mock()
     monkeypatch.setitem(
