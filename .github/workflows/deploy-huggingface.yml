@@ -11,6 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Identify deployment source
+        run: |
+          echo "Deploying ref: $GITHUB_REF"
+          echo "Commit: $GITHUB_SHA"
+          git show -s --format="Commit title: %s" "$GITHUB_SHA"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

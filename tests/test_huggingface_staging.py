@@ -1,3 +1,4 @@
+import ast
 import sys
 import shutil
 from types import SimpleNamespace
@@ -71,6 +72,26 @@ def test_huggingface_numpy_pin_supports_python_310():
     )
 
     assert "numpy==2.2.6" in requirements.splitlines()
+
+
+def test_staged_gradio_submit_callback_is_zero_gpu_decorated(tmp_path):
+    source = Path(__file__).resolve().parents[1]
+    staging = build_demo_staging(source, "https://github.com/sanrodma/medlit-rag")
+    try:
+        app_source = (staging / "medlitrag" / "app.py").read_text(encoding="utf-8")
+        module = ast.parse(app_source)
+        submit = next(
+            node
+            for node in module.body
+            if isinstance(node, ast.FunctionDef) and node.name == "submit"
+        )
+
+        assert any(
+            isinstance(decorator, ast.Name) and decorator.id == "zero_gpu"
+            for decorator in submit.decorator_list
+        )
+    finally:
+        shutil.rmtree(staging)
 
 
 def test_deployment_uploads_to_existing_space_without_creating_it(monkeypatch, tmp_path):
