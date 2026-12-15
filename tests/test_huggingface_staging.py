@@ -54,7 +54,7 @@ def test_huggingface_staging_requires_https_repository_url(tmp_path):
         build_demo_staging(tmp_path, "http://github.com/example/medlit-rag")
 
 
-def test_deployment_creates_a_gradio_space(monkeypatch, tmp_path):
+def test_deployment_uploads_to_existing_space_without_creating_it(monkeypatch, tmp_path):
     api = Mock()
     monkeypatch.setitem(
         sys.modules,
@@ -78,9 +78,10 @@ def test_deployment_creates_a_gradio_space(monkeypatch, tmp_path):
 
     deploy_huggingface.main()
 
-    api.create_repo.assert_called_once_with(
+    api.repo_info.assert_called_once_with(
         repo_id="chicotillox/medlit-reg-demo",
         repo_type="space",
-        space_sdk="gradio",
-        exist_ok=True,
     )
+    api.create_repo.assert_not_called()
+    assert api.upload_folder.call_args.kwargs["repo_id"] == "chicotillox/medlit-reg-demo"
+    assert api.upload_folder.call_args.kwargs["repo_type"] == "space"
