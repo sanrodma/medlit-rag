@@ -22,3 +22,11 @@ def test_bm25_metadata_filters_exclude_other_sources_and_years():
     results = index.search("hypertension", source="MedlinePlus", publication_year=2026)
     assert results
     assert all(p.source == "MedlinePlus" and p.publication_year == 2026 for p, _ in results)
+
+
+def test_bm25_question_stopwords_do_not_retrieve_unrelated_passages():
+    index = BM25Index(load_demo_passages())
+
+    results = index.search("What is alkaptonuria?")
+
+    assert [passage.title for passage, _ in results] == ["Alkaptonuria"]

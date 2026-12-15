@@ -186,6 +186,27 @@ def build_app():
                         inputs=message,
                         label="Suggested questions",
                     )
+                    with gr.Accordion("How to use and assess results", open=False):
+                        gr.Markdown(
+                            """
+**Ask general questions** about the indexed sources. Do not enter personal or health information.
+Use the suggested questions to see what this small demo corpus can answer.
+
+**Read citations and references**
+- Each `[n]` in the answer points to a numbered passage in the **Evidence** panel and a linked document in **References** below the answer.
+- Check the linked source title and section against the specific claim. The section identifies the part of the article used; the link opens the source document.
+- The passage text and its source details are also shown in the Evidence panel.
+
+**Interpret the result carefully**
+- Retrieval scores rank passages for this query. They are not probabilities, confidence scores, or measures of medical accuracy.
+- A citation warning means the automatic checker could not find a citation marker for a sentence, or found an invalid citation number. It checks citation formatting, not whether a claim is medically true.
+- The Hugging Face demo uses extractive answers from a small sample corpus. Missing or weak evidence means the demo may not answer well; verify claims in the linked source.
+
+**Settings**
+- Retrieval-only mode shows an extractive summary without a configured LLM.
+- The Passages control limits how many matching passages are retrieved. Source and publication-year filters narrow the evidence set.
+"""
+                        )
                 with gr.Column(scale=2):
                     evidence = gr.Markdown("## Evidence\nNo evidence yet.")
                     with gr.Accordion("Settings", open=False):

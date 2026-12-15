@@ -1,3 +1,4 @@
+import re
 import time
 from dataclasses import dataclass
 from medlitrag.fallback_corpus import load_demo_passages
@@ -89,8 +90,12 @@ class MedLitPipeline:
             summary = LocalExtractiveBackend().generate(query, passages)
             answer = (
                 "Retrieval-only summary from indexed passages:\n\n"
-                f"{summary}\n\nAI-generated, may be wrong."
+                f"{summary}"
             )
+            references = self.format_references(summary, passages)
+            if references:
+                answer += f"\n\n{references}"
+            answer += "\n\nAI-generated, may be wrong."
             return QueryResult(answer, evidence_md, f"stage=retrieval_only;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0")
 
         if not evidence_ok:
@@ -107,17 +112,45 @@ class MedLitPipeline:
                 "A retrieval-only summary is shown instead.\n\n"
                 f"{summary}"
             )
+            references = self.format_references(summary, passages)
+            if references:
+                answer += f"\n\n{references}"
+            answer += "\n\nAI-generated, may be wrong."
             return QueryResult(
-                answer + "\n\nAI-generated, may be wrong.",
+                answer,
                 evidence_md,
                 f"stage=llm_fallback;error={type(exc).__name__};retrieval_ms={retrieval_ms:.1f};gpu_seconds=0",
             )
         errors = validate_citations(answer, passages)
         if errors:
             answer += "\n\nCitation warning: " + "; ".join(errors)
+        references = self.format_references(answer, passages)
+        if references:
+            answer += f"\n\n{references}"
         answer += "\n\nAI-generated, may be wrong."
         return QueryResult(answer, evidence_md,
                            f"stage=generation;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0")
+
+    @staticmethod
+    def format_references(cited_text: str, passages) -> str:
+        cited_ids = sorted(
+            {
+                int(number)
+                for number in re.findall(r"\[(\d+)\]", cited_text)
+                if 1 <= int(number) <= len(passages)
+            }
+        )
+        if not cited_ids:
+            return ""
+
+        references = ["References:"]
+        for number in cited_ids:
+            passage = passages[number - 1][0]
+            references.append(
+                f"- [{number}] {passage.source} — "
+                f"[{passage.title}]({passage.url}); section: {passage.section}."
+            )
+        return "\n".join(references)
 
     @staticmethod
     def format_evidence(passages) -> str:
