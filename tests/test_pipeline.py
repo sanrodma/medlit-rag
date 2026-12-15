@@ -47,6 +47,7 @@ def test_retrieval_only_mode_returns_a_cited_summary():
     assert "retrieval-only summary" in result.answer.lower()
     assert "force of blood against the artery walls" in result.answer
     assert "[1]" in result.answer
+    assert "References:" in result.answer
 
 
 def test_llm_failure_falls_back_to_cited_retrieval_summary():
@@ -75,6 +76,32 @@ def test_new_suggested_questions_have_indexed_evidence(question):
 def test_suggested_question_counts_match_requested_sets():
     assert len(COMMON_EXAMPLES) == 10
     assert len(RARE_EXAMPLES) == 5
+
+
+def test_alkaptonuria_answer_excludes_weak_matches_and_links_the_cited_source():
+    result = MedLitPipeline().answer("What is alkaptonuria?")
+
+    assert "Rheumatoid arthritis" not in result.answer
+    assert "Hypertension means" not in result.answer
+    assert "Citation warning" not in result.answer
+    assert "tissues [1]." in result.answer
+    assert (
+        "[1] MedlinePlus Genetics — [Alkaptonuria]"
+        "(https://medlineplus.gov/genetics/condition/alkaptonuria/); "
+        "section: Description and Frequency."
+    ) in result.answer
+
+
+def test_app_exposes_a_result_assessment_guide():
+    from medlitrag.app import build_app
+
+    app = build_app()
+
+    assert any(
+        component.get("type") == "accordion"
+        and component.get("props", {}).get("label") == "How to use and assess results"
+        for component in app.config["components"]
+    )
 
 
 def test_scope_refusal_counts_as_expected_abstention():

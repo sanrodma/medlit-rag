@@ -8,24 +8,32 @@ def validate_citations(answer: str, passages: list[tuple[Passage, float]]) -> li
     unknown = sorted(referenced - valid_ids)
     errors = [f"Unknown citation [{number}]" for number in unknown]
 
-    for sentence in re.split(r"(?<=[.!?])\s+", answer.strip()):
+    normalized_answer = re.sub(
+        r"([.!?])[ \t]*(\[\d+\](?:[ \t]*\[\d+\])*)([ \t]*)",
+        lambda match: f" {match.group(2)}{match.group(1)}{match.group(3)}",
+        answer,
+    )
+    for sentence in re.split(r"(?<=[.!?])\s+", normalized_answer.strip()):
         sentence = sentence.strip()
         if (
             sentence
             and not re.search(r"\[\d+\]", sentence)
             and sentence != "I could not find sufficient evidence in the indexed sources."
         ):
-            errors.append(f"Unsupported sentence (no citation): {sentence}")
+            errors.append(f"Sentence has no citation marker: {sentence}")
     return errors
 
 
 def extractive_answer(query: str, passages: list[tuple[Passage, float]]) -> str:
     if not passages:
         return "I could not find sufficient evidence in the indexed sources."
-    sentences = []
+    cited_sentences = []
     for number, (passage, _) in enumerate(passages[:3], start=1):
-        text = passage.text.strip()
-        if text and not text.endswith((".", "!", "?")):
-            text += "."
-        sentences.append(f"{text} [{number}]")
-    return " ".join(sentences)
+        for sentence in re.split(r"(?<=[.!?])\s+", passage.text.strip()):
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+            punctuation = sentence[-1] if sentence[-1] in ".!?" else "."
+            body = sentence[:-1].rstrip() if sentence[-1] in ".!?" else sentence
+            cited_sentences.append(f"{body} [{number}]{punctuation}")
+    return " ".join(cited_sentences)
