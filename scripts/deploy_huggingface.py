@@ -93,7 +93,12 @@ def main() -> None:
     staging = build_demo_staging(source, args.source_repo_url)
     try:
         api = HfApi(token=token)
-        api.create_repo(repo_id=args.repo_id, repo_type="space", exist_ok=True)
+        api.create_repo(
+            repo_id=args.repo_id,
+            repo_type="space",
+            space_sdk="gradio",
+            exist_ok=True,
+        )
         api.upload_folder(
             repo_id=args.repo_id,
             repo_type="space",

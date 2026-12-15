@@ -1,8 +1,12 @@
+import sys
 import shutil
+from types import SimpleNamespace
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
+import scripts.deploy_huggingface as deploy_huggingface
 from scripts.deploy_huggingface import (
     ALLOWED_ROOT_FILES,
     RUNTIME_FILES,
@@ -48,3 +52,35 @@ def test_huggingface_staging_contains_only_runtime_and_demo_files(tmp_path):
 def test_huggingface_staging_requires_https_repository_url(tmp_path):
     with pytest.raises(ValueError, match="valid HTTPS"):
         build_demo_staging(tmp_path, "http://github.com/example/medlit-rag")
+
+
+def test_deployment_creates_a_gradio_space(monkeypatch, tmp_path):
+    api = Mock()
+    monkeypatch.setitem(
+        sys.modules,
+        "huggingface_hub",
+        SimpleNamespace(HfApi=Mock(return_value=api)),
+    )
+    monkeypatch.setenv("HF_TOKEN", "test-token")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "deploy_huggingface.py",
+            "--repo-id",
+            "chicotillox/medlit-reg-demo",
+            "--source-repo-url",
+            "https://github.com/sanrodma/medlit-rag",
+        ],
+    )
+    monkeypatch.setattr(deploy_huggingface, "build_demo_staging", lambda *_: tmp_path)
+    monkeypatch.setattr(deploy_huggingface.shutil, "rmtree", Mock())
+
+    deploy_huggingface.main()
+
+    api.create_repo.assert_called_once_with(
+        repo_id="chicotillox/medlit-reg-demo",
+        repo_type="space",
+        space_sdk="gradio",
+        exist_ok=True,
+    )
