@@ -2,7 +2,7 @@
 title: MedLit RAG
 emoji: "\U0001F9EC"
 colorFrom: blue
-colorTo: slate
+colorTo: blue
 sdk: gradio
 sdk_version: "5.50.0"
 app_file: app.py
