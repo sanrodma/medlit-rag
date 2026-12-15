@@ -96,12 +96,23 @@ def test_app_exposes_a_result_assessment_guide():
     from medlitrag.app import build_app
 
     app = build_app()
+    components = app.config["components"]
 
-    assert any(
-        component.get("type") == "accordion"
-        and component.get("props", {}).get("label") == "How to use and assess results"
-        for component in app.config["components"]
+    guide_index = next(
+        index
+        for index, component in enumerate(components)
+        if component.get("props", {}).get("label") == "How to use and assess results"
     )
+    scope_index = next(
+        index
+        for index, component in enumerate(components)
+        if component.get("type") == "markdown"
+        and "Scope and acceptance" in str(component.get("props", {}).get("value", ""))
+    )
+
+    assert components[guide_index]["type"] == "accordion"
+    assert components[guide_index]["props"]["open"] is True
+    assert guide_index < scope_index
 
 
 def test_scope_refusal_counts_as_expected_abstention():
