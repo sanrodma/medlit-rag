@@ -79,8 +79,10 @@ YEARS = sorted(
 
 CSS = """
 .scope-page {max-width: 760px; margin: 6rem auto;}
-.banner {background-color:#fff3cd !important; color:#111827 !important; border:1px solid #9a6700; padding:.75rem; font-weight:700;}
+.banner {background-color:#fff3cd !important; color:#111827 !important; border:2px solid #8a4b08; border-radius:.5rem; padding:1rem; font-size:1.05rem; font-weight:700;}
 .banner * {color:#111827 !important;}
+.guide {background-color:#e8f4ff !important; color:#102a43 !important; border:2px solid #005a9c !important; border-radius:.5rem; margin:.5rem 0 1rem;}
+.guide * {color:#102a43 !important;}
 """
 
 
@@ -157,6 +159,31 @@ def accept_scope(accepted):
 def build_app():
     with gr.Blocks(title="MedLit RAG: a RAG demo over open health texts", css=CSS) as demo:
         gr.Markdown(f"<div class='banner' role='note'>{BANNER}</div>")
+        with gr.Accordion(
+            "How to use and assess results",
+            open=True,
+            elem_classes=["guide"],
+        ):
+            gr.Markdown(
+                """
+**Ask general questions** about the indexed sources. Do not enter personal or health information.
+Use the suggested questions to see what this small demo corpus can answer.
+
+**Read citations and references**
+- Each `[n]` in the answer points to a numbered passage in the **Evidence** panel and a linked document in **References** below the answer.
+- Check the linked source title and section against the specific claim. The section identifies the part of the article used; the link opens the source document.
+- The passage text and its source details are also shown in the Evidence panel.
+
+**Interpret the result carefully**
+- Retrieval scores rank passages for this query. They are not probabilities, confidence scores, or measures of medical accuracy.
+- A citation warning means the automatic checker could not find a citation marker for a sentence, or found an invalid citation number. It checks citation formatting, not whether a claim is medically true.
+- The Hugging Face demo uses extractive answers from a small sample corpus. Missing or weak evidence means the demo may not answer well; verify claims in the linked source.
+
+**Settings**
+- Retrieval-only mode shows an extractive summary without a configured LLM.
+- The Passages control limits how many matching passages are retrieved. Source and publication-year filters narrow the evidence set.
+"""
+            )
 
         with gr.Group(visible=True) as scope_page:
             with gr.Column(elem_classes=["scope-page"]):
@@ -186,27 +213,6 @@ def build_app():
                         inputs=message,
                         label="Suggested questions",
                     )
-                    with gr.Accordion("How to use and assess results", open=False):
-                        gr.Markdown(
-                            """
-**Ask general questions** about the indexed sources. Do not enter personal or health information.
-Use the suggested questions to see what this small demo corpus can answer.
-
-**Read citations and references**
-- Each `[n]` in the answer points to a numbered passage in the **Evidence** panel and a linked document in **References** below the answer.
-- Check the linked source title and section against the specific claim. The section identifies the part of the article used; the link opens the source document.
-- The passage text and its source details are also shown in the Evidence panel.
-
-**Interpret the result carefully**
-- Retrieval scores rank passages for this query. They are not probabilities, confidence scores, or measures of medical accuracy.
-- A citation warning means the automatic checker could not find a citation marker for a sentence, or found an invalid citation number. It checks citation formatting, not whether a claim is medically true.
-- The Hugging Face demo uses extractive answers from a small sample corpus. Missing or weak evidence means the demo may not answer well; verify claims in the linked source.
-
-**Settings**
-- Retrieval-only mode shows an extractive summary without a configured LLM.
-- The Passages control limits how many matching passages are retrieved. Source and publication-year filters narrow the evidence set.
-"""
-                        )
                 with gr.Column(scale=2):
                     evidence = gr.Markdown("## Evidence\nNo evidence yet.")
                     with gr.Accordion("Settings", open=False):
