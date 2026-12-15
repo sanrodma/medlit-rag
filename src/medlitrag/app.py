@@ -1,9 +1,22 @@
 import os
 
 import gradio as gr
-from medlitrag.generation.backends import OpenAICompatibleBackend
+from medlitrag.generation.backends import LocalExtractiveBackend, OpenAICompatibleBackend
+from medlitrag.models import Passage
 from medlitrag.pipeline import MedLitPipeline, SCOPE_STATEMENT
 from medlitrag.safety import contains_identifier
+
+HF_SPACE_MODE = bool(os.getenv("HF_SPACE_ID"))
+try:
+    import spaces
+except ModuleNotFoundError:
+    if HF_SPACE_MODE:
+        raise
+
+    def zero_gpu(function):
+        return function
+else:
+    zero_gpu = spaces.GPU
 
 try:
     from medlitrag.repository import REPOSITORY_URL
@@ -12,7 +25,6 @@ except ImportError:
 
 
 PIPELINE = MedLitPipeline()
-HF_SPACE_MODE = bool(os.getenv("HF_SPACE_ID"))
 BANNER = "RAG technology demonstration — not medical advice or a medical tool. Do not enter personal or health information."
 LLM_PROVIDERS = [
     "Free extractive demo",
@@ -73,6 +85,16 @@ CSS = """
 """
 
 
+@zero_gpu
+def _hosted_extractive_generate(query: str, passages: list[tuple[Passage, float]]) -> str:
+    return LocalExtractiveBackend().generate(query, passages)
+
+
+class HuggingFaceExtractiveBackend(LocalExtractiveBackend):
+    def generate(self, query: str, passages: list[tuple[Passage, float]]) -> str:
+        return _hosted_extractive_generate(query, passages)
+
+
 def submit(message, history, retrieval_only, passage_count, provider, base_url, api_key, model, source, publication_year):
     if not message.strip():
         return history, "No evidence.", "No request submitted."
@@ -83,7 +105,9 @@ def submit(message, history, retrieval_only, passage_count, provider, base_url, 
         ]
         return history, result.evidence_markdown, result.diagnostics
 
-    if HF_SPACE_MODE or provider == "Free extractive demo":
+    if HF_SPACE_MODE:
+        backend = HuggingFaceExtractiveBackend()
+    elif provider == "Free extractive demo":
         backend = PIPELINE.configure_backend("extractive")
     else:
         try:
