@@ -98,21 +98,38 @@ def test_app_exposes_a_result_assessment_guide():
     app = build_app()
     components = app.config["components"]
 
-    guide_index = next(
-        index
-        for index, component in enumerate(components)
-        if component.get("props", {}).get("label") == "How to use and assess results"
-    )
     scope_index = next(
         index
         for index, component in enumerate(components)
         if component.get("type") == "markdown"
         and "Scope and acceptance" in str(component.get("props", {}).get("value", ""))
     )
+    banner_index = next(
+        index
+        for index, component in enumerate(components)
+        if component.get("type") == "markdown"
+        and "RAG technology demonstration" in str(component.get("props", {}).get("value", ""))
+    )
+    guide_index = next(
+        index
+        for index, component in enumerate(components)
+        if component.get("props", {}).get("label") == "How to use and assess results"
+    )
+    hidden_app_index = next(
+        index
+        for index, component in enumerate(components)
+        if component.get("type") == "column"
+        and component.get("props", {}).get("visible") is False
+    )
 
+    assert components[0]["type"] == "group"
+    assert components[0]["props"]["visible"] is True
+    assert components[hidden_app_index]["props"]["visible"] is False
+    assert scope_index < hidden_app_index < banner_index < guide_index
     assert components[guide_index]["type"] == "accordion"
     assert components[guide_index]["props"]["open"] is True
-    assert guide_index < scope_index
+    assert "color:#f9fafb !important" in app.config["css"]
+    assert "color:#93c5fd !important" in app.config["css"]
 
 
 def test_scope_refusal_counts_as_expected_abstention():

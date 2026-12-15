@@ -83,6 +83,29 @@ CSS = """
 .banner * {color:#111827 !important;}
 .guide {background-color:#e8f4ff !important; color:#102a43 !important; border:2px solid #005a9c !important; border-radius:.5rem; margin:.5rem 0 1rem;}
 .guide * {color:#102a43 !important;}
+.dark .chatbot .bot,
+.dark .chatbot .bot .prose,
+.dark .chatbot .bot .prose *,
+[data-theme="dark"] .chatbot .bot,
+[data-theme="dark"] .chatbot .bot .prose,
+[data-theme="dark"] .chatbot .bot .prose * {
+    color:#f9fafb !important;
+}
+.dark .chatbot .bot .prose a,
+[data-theme="dark"] .chatbot .bot .prose a {
+    color:#93c5fd !important;
+    text-decoration:underline;
+}
+.dark .evidence-panel,
+.dark .evidence-panel :not(a),
+[data-theme="dark"] .evidence-panel,
+[data-theme="dark"] .evidence-panel :not(a) {
+    color:#f9fafb !important;
+}
+.dark .evidence-panel a,
+[data-theme="dark"] .evidence-panel a {
+    color:#93c5fd !important;
+}
 """
 
 
@@ -158,14 +181,24 @@ def accept_scope(accepted):
 
 def build_app():
     with gr.Blocks(title="MedLit RAG: a RAG demo over open health texts", css=CSS) as demo:
-        gr.Markdown(f"<div class='banner' role='note'>{BANNER}</div>")
-        with gr.Accordion(
-            "How to use and assess results",
-            open=True,
-            elem_classes=["guide"],
-        ):
-            gr.Markdown(
-                """
+        with gr.Group(visible=True) as scope_page:
+            with gr.Column(elem_classes=["scope-page"]):
+                gr.Markdown("## Scope and acceptance")
+                gr.Markdown(SCOPE_STATEMENT)
+                accepted = gr.Checkbox(
+                    label="I understand this, I accept that I use it at my own risk, and I release the author from liability to the extent the law allows."
+                )
+                continue_button = gr.Button("Continue", variant="primary", interactive=False)
+
+        with gr.Column(visible=False) as chat_page:
+            gr.Markdown(f"<div class='banner' role='note'>{BANNER}</div>")
+            with gr.Accordion(
+                "How to use and assess results",
+                open=True,
+                elem_classes=["guide"],
+            ):
+                gr.Markdown(
+                    """
 **Ask general questions** about the indexed sources. Do not enter personal or health information.
 Use the suggested questions to see what this small demo corpus can answer.
 
@@ -183,21 +216,15 @@ Use the suggested questions to see what this small demo corpus can answer.
 - Retrieval-only mode shows an extractive summary without a configured LLM.
 - The Passages control limits how many matching passages are retrieved. Source and publication-year filters narrow the evidence set.
 """
-            )
-
-        with gr.Group(visible=True) as scope_page:
-            with gr.Column(elem_classes=["scope-page"]):
-                gr.Markdown("## Scope and acceptance")
-                gr.Markdown(SCOPE_STATEMENT)
-                accepted = gr.Checkbox(
-                    label="I understand this, I accept that I use it at my own risk, and I release the author from liability to the extent the law allows."
                 )
-                continue_button = gr.Button("Continue", variant="primary", interactive=False)
-
-        with gr.Column(visible=False) as chat_page:
             with gr.Row():
                 with gr.Column(scale=3):
-                    chatbot = gr.Chatbot(label="Chat", height=430, type="messages")
+                    chatbot = gr.Chatbot(
+                        label="Chat",
+                        height=430,
+                        type="messages",
+                        elem_classes=["chatbot"],
+                    )
                     message = gr.Textbox(label="Question", lines=2, placeholder="Ask a general question from the indexed sources")
                     send = gr.Button("Submit", variant="primary")
                     gr.Markdown(
@@ -214,7 +241,10 @@ Use the suggested questions to see what this small demo corpus can answer.
                         label="Suggested questions",
                     )
                 with gr.Column(scale=2):
-                    evidence = gr.Markdown("## Evidence\nNo evidence yet.")
+                    evidence = gr.Markdown(
+                        "## Evidence\nNo evidence yet.",
+                        elem_classes=["evidence-panel"],
+                    )
                     with gr.Accordion("Settings", open=False):
                         retrieval_only = gr.Checkbox(label="Retrieval-only mode")
                         passage_count = gr.Slider(1, 8, value=6, step=1, label="Passages")
