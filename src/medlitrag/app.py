@@ -96,44 +96,42 @@ CSS = """
     color:#93c5fd !important;
     text-decoration:underline;
 }
-.dark .evidence-panel,
-.dark .evidence-panel :not(a),
-[data-theme="dark"] .evidence-panel,
-[data-theme="dark"] .evidence-panel :not(a) {
-    color:#f9fafb !important;
-}
-.dark .evidence-panel a,
-[data-theme="dark"] .evidence-panel a {
-    color:#93c5fd !important;
-}
 """
 
 
 @zero_gpu
 def submit(message, history, retrieval_only, passage_count, provider, base_url, api_key, model, source, publication_year):
     if not message.strip():
-        return history, "No evidence.", "No request submitted."
+        return history, "No request submitted."
     if contains_identifier(message):
         result = PIPELINE.answer(message, retrieval_only=retrieval_only, passage_count=passage_count)
         history = history + [
+            {"role": "user", "content": message},
             {"role": "assistant", "content": result.answer},
         ]
-        return history, result.evidence_markdown, result.diagnostics
+        return history, result.diagnostics
 
-    if HF_SPACE_MODE:
-        backend = PIPELINE.configure_backend("extractive")
-    elif provider == "Free extractive demo":
-        backend = PIPELINE.configure_backend("extractive")
-    else:
-        try:
-            backend = PIPELINE.configure_backend(
-                "openai-compatible",
-                base_url=base_url,
-                api_key=api_key,
-                model=model,
-            )
-        except ValueError as exc:
-            return history, "No evidence.", f"LLM configuration error: {exc}"
+    backend = None
+    if not retrieval_only:
+        if HF_SPACE_MODE:
+            backend = PIPELINE.configure_backend("extractive")
+        elif provider == "Free extractive demo":
+            backend = PIPELINE.configure_backend("extractive")
+        else:
+            try:
+                backend = PIPELINE.configure_backend(
+                    "openai-compatible",
+                    base_url=base_url,
+                    api_key=api_key,
+                    model=model,
+                )
+            except ValueError as exc:
+                error = f"LLM configuration error: {exc}"
+                history = history + [
+                    {"role": "user", "content": message},
+                    {"role": "assistant", "content": error},
+                ]
+                return history, error
     selected_year = None if publication_year == "All" else int(publication_year)
     result = PIPELINE.answer(
         message,
@@ -143,11 +141,24 @@ def submit(message, history, retrieval_only, passage_count, provider, base_url, 
         publication_year=selected_year,
         backend=backend,
     )
+    response = result.answer
+    if retrieval_only and result.diagnostics.startswith("stage=retrieval_only"):
+        response = (
+            f"{result.evidence_markdown}\n\n---\n\n"
+            "**Method note:** This is deterministic lexical retrieval and evidence display. "
+            "No LLM or generative AI model was used."
+        )
     history = history + [
         {"role": "user", "content": message},
-        {"role": "assistant", "content": result.answer},
+        {"role": "assistant", "content": response},
     ]
-    return history, result.evidence_markdown, result.diagnostics
+    return history, result.diagnostics
+
+
+def toggle_controls(panel_visible):
+    panel_visible = not bool(panel_visible)
+    label = "Hide settings and information" if panel_visible else "Show settings and information"
+    return gr.update(visible=panel_visible), gr.update(value=label), panel_visible
 
 
 def discover_models(provider, base_url, api_key):
@@ -203,9 +214,10 @@ def build_app():
 Use the suggested questions to see what this small demo corpus can answer.
 
 **Read citations and references**
-- Each `[n]` in the answer points to a numbered passage in the **Evidence** panel and a linked document in **References** below the answer.
+- In retrieval-only mode, the chat shows the retrieved passages with numbered citations and source links.
+- In LLM mode, each `[n]` in the answer maps to a source in **References** below it; links identify the document and section used.
 - Check the linked source title and section against the specific claim. The section identifies the part of the article used; the link opens the source document.
-- The passage text and its source details are also shown in the Evidence panel.
+- Hide or show the settings and information panel with the button above the chat; it is open by default and hiding it expands the chat.
 
 **Interpret the result carefully**
 - Retrieval scores rank passages for this query. They are not probabilities, confidence scores, or measures of medical accuracy.
@@ -213,10 +225,12 @@ Use the suggested questions to see what this small demo corpus can answer.
 - The Hugging Face demo uses extractive answers from a small sample corpus. Missing or weak evidence means the demo may not answer well; verify claims in the linked source.
 
 **Settings**
-- Retrieval-only mode shows an extractive summary without a configured LLM.
+- Retrieval-only mode shows retrieved evidence; it uses deterministic lexical retrieval and does not call an LLM. A configured LLM, when available, generates an augmented answer.
 - The Passages control limits how many matching passages are retrieved. Source and publication-year filters narrow the evidence set.
 """
                 )
+            panel_visible = gr.State(True)
+            panel_toggle = gr.Button("Hide settings and information")
             with gr.Row():
                 with gr.Column(scale=3):
                     chatbot = gr.Chatbot(
@@ -240,11 +254,7 @@ Use the suggested questions to see what this small demo corpus can answer.
                         inputs=message,
                         label="Suggested questions",
                     )
-                with gr.Column(scale=2):
-                    evidence = gr.Markdown(
-                        "## Evidence\nNo evidence yet.",
-                        elem_classes=["evidence-panel"],
-                    )
+                with gr.Column(scale=2, elem_classes=["controls-panel"]) as controls_panel:
                     with gr.Accordion("Settings", open=False):
                         retrieval_only = gr.Checkbox(label="Retrieval-only mode")
                         passage_count = gr.Slider(1, 8, value=6, step=1, label="Passages")
@@ -314,6 +324,11 @@ Use the suggested questions to see what this small demo corpus can answer.
         )
         provider.change(apply_provider, provider, [base_url, model])
         discover.click(discover_models, [provider, base_url, api_key], [model, discovery_status])
+        panel_toggle.click(
+            toggle_controls,
+            inputs=panel_visible,
+            outputs=[controls_panel, panel_toggle, panel_visible],
+        )
         submit_inputs = [
             message,
             chatbot,
@@ -326,8 +341,8 @@ Use the suggested questions to see what this small demo corpus can answer.
             source,
             publication_year,
         ]
-        send.click(submit, submit_inputs, [chatbot, evidence, diagnostics])
-        message.submit(submit, submit_inputs, [chatbot, evidence, diagnostics])
+        send.click(submit, submit_inputs, [chatbot, diagnostics])
+        message.submit(submit, submit_inputs, [chatbot, diagnostics])
     return demo
 
 

@@ -3,7 +3,8 @@ from urllib.error import URLError
 
 import pytest
 
-from medlitrag.app import COMMON_EXAMPLES, RARE_EXAMPLES, submit
+from medlitrag.app import COMMON_EXAMPLES, RARE_EXAMPLES, submit, toggle_controls
+from medlitrag.generation.backends import OpenAICompatibleBackend
 from medlitrag.pipeline import MedLitPipeline
 from medlitrag.eval.run_eval import is_abstention
 
@@ -11,6 +12,8 @@ from medlitrag.eval.run_eval import is_abstention
 def test_answerable_question_has_citation():
     result = MedLitPipeline().answer("What is hypertension?")
     assert "[" in result.answer
+    assert "Deterministic extractive response" in result.answer
+    assert "AI-generated, may be wrong" not in result.answer
 
 
 def test_personal_question_is_refused():
@@ -48,6 +51,7 @@ def test_retrieval_only_mode_returns_a_cited_summary():
     assert "force of blood against the artery walls" in result.answer
     assert "[1]" in result.answer
     assert "References:" in result.answer
+    assert "no LLM or generative AI model was used" in result.answer
 
 
 def test_llm_failure_falls_back_to_cited_retrieval_summary():
@@ -64,6 +68,8 @@ def test_llm_failure_falls_back_to_cited_retrieval_summary():
     assert "retrieval-only summary is shown instead" in result.answer.lower()
     assert "force of blood against the artery walls" in result.answer
     assert "[1]" in result.answer
+    assert "no LLM-generated answer is included" in result.answer
+    assert "AI-generated, may be wrong" not in result.answer
 
 
 @pytest.mark.parametrize("question", COMMON_EXAMPLES + RARE_EXAMPLES)
@@ -130,6 +136,23 @@ def test_app_exposes_a_result_assessment_guide():
     assert components[guide_index]["props"]["open"] is True
     assert "color:#f9fafb !important" in app.config["css"]
     assert "color:#93c5fd !important" in app.config["css"]
+    controls_panel = next(
+        component
+        for component in components
+        if component.get("type") == "column"
+        and "controls-panel" in component.get("props", {}).get("elem_classes", [])
+    )
+    assert controls_panel["props"]["visible"] is True
+    assert any(
+        component.get("type") == "button"
+        and component.get("props", {}).get("value") == "Hide settings and information"
+        for component in components
+    )
+    assert not any(
+        component.get("type") == "markdown"
+        and component.get("props", {}).get("elem_classes") == ["evidence-panel"]
+        for component in components
+    )
 
 
 def test_scope_refusal_counts_as_expected_abstention():
@@ -166,7 +189,7 @@ def test_huggingface_mode_forces_free_backend(monkeypatch):
 
     monkeypatch.setattr(app, "HF_SPACE_MODE", True)
     with patch.object(app.PIPELINE, "configure_backend", wraps=app.PIPELINE.configure_backend) as configure:
-        history, _, diagnostics = submit(
+        history, diagnostics = submit(
             "What is hypertension?",
             [],
             False,
@@ -182,3 +205,76 @@ def test_huggingface_mode_forces_free_backend(monkeypatch):
     configure.assert_called_once_with("extractive")
     assert len(history) == 2
     assert "stage=generation" in diagnostics
+
+
+def test_retrieval_only_chat_displays_evidence_and_deterministic_note():
+    import medlitrag.app as app
+
+    with patch.object(app.PIPELINE, "configure_backend") as configure:
+        history, diagnostics = submit(
+            "What is hypertension?",
+            [],
+            True,
+            6,
+            "Cloud - OpenAI",
+            "",
+            "",
+            "unused-model",
+            "All",
+            "All",
+        )
+
+    configure.assert_not_called()
+    assistant_response = history[-1]["content"]
+    assert assistant_response.startswith("## Evidence")
+    assert "Hypertension" in assistant_response
+    assert "No LLM or generative AI model was used" in assistant_response
+    assert "AI-generated, may be wrong" not in assistant_response
+    assert diagnostics.startswith("stage=retrieval_only")
+
+
+def test_selected_local_llm_response_is_shown_in_chat(monkeypatch):
+    import medlitrag.app as app
+
+    backend = OpenAICompatibleBackend("http://127.0.0.1:1234", model="local-model")
+    generated_answer = "Hypertension is persistently elevated blood pressure [1]."
+
+    monkeypatch.setattr(app, "HF_SPACE_MODE", False)
+    with patch.object(backend, "generate", return_value=generated_answer), patch.object(
+        app.PIPELINE, "configure_backend", return_value=backend
+    ) as configure:
+        history, diagnostics = submit(
+            "What is hypertension?",
+            [],
+            False,
+            6,
+            "Local - LM Studio",
+            "http://127.0.0.1:1234/v1",
+            "",
+            "local-model",
+            "All",
+            "All",
+        )
+
+    configure.assert_called_once_with(
+        "openai-compatible",
+        base_url="http://127.0.0.1:1234/v1",
+        api_key="",
+        model="local-model",
+    )
+    assistant_response = history[-1]["content"]
+    assert generated_answer in assistant_response
+    assert "AI-generated, may be wrong." in assistant_response
+    assert diagnostics.startswith("stage=generation")
+
+
+def test_right_panel_can_be_hidden_and_restored():
+    hidden_panel, show_button, hidden_state = toggle_controls(True)
+    assert hidden_panel["visible"] is False
+    assert show_button["value"] == "Show settings and information"
+    assert hidden_state is False
+
+    visible_panel, hide_button, visible_state = toggle_controls(hidden_state)
+    assert visible_panel["visible"] is True
+    assert hide_button["value"] == "Hide settings and information"
+    assert visible_state is True
