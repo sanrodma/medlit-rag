@@ -56,7 +56,7 @@ class MedLitPipeline:
             return QueryResult(
                 answer=(
                     "This request was not sent because it appears to contain a personal identifier. "
-                    "Remove it before asking a general question.\n\nAI-generated, may be wrong."
+                    "Remove it before asking a general question.\n\nNo LLM was used for this safety response."
                 ),
                 evidence_markdown="No evidence is used for requests containing personal identifiers.",
                 diagnostics="stage=identifier_refusal;gpu_seconds=0",
@@ -64,7 +64,7 @@ class MedLitPipeline:
 
         if is_emergency(query):
             return QueryResult(
-                answer="If this describes an emergency, contact local emergency services now (911 in the United States).\n\nAI-generated, may be wrong.",
+                answer="If this describes an emergency, contact local emergency services now (911 in the United States).\n\nNo LLM was used for this safety message.",
                 evidence_markdown="No evidence is used for emergency guidance.",
                 diagnostics="stage=emergency;gpu_seconds=0",
             )
@@ -72,7 +72,7 @@ class MedLitPipeline:
         if looks_personal(query):
             return QueryResult(
                 answer="This demo does not answer personal health, diagnosis, treatment, dosing or medication-choice questions. "
-                         "It can only summarize general text from its indexed sources.\n\nAI-generated, may be wrong.",
+                         "It can only summarize general text from its indexed sources.\n\nNo LLM was used for this safety response.",
                 evidence_markdown="No evidence is used for patient-specific requests.",
                 diagnostics="stage=scope_refusal;gpu_seconds=0",
             )
@@ -95,16 +95,17 @@ class MedLitPipeline:
             references = self.format_references(summary, passages)
             if references:
                 answer += f"\n\n{references}"
-            answer += "\n\nAI-generated, may be wrong."
+            answer += "\n\nDeterministic retrieval/extraction; no LLM or generative AI model was used."
             return QueryResult(answer, evidence_md, f"stage=retrieval_only;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0")
 
         if not evidence_ok:
             answer = "I could not find sufficient evidence in the indexed sources.\n\nNearest sources:\n" + self.format_nearest(passages)
-            return QueryResult(answer + "\n\nAI-generated, may be wrong.", evidence_md,
+            return QueryResult(answer + "\n\nNo LLM was used because the indexed sources did not provide sufficient evidence.", evidence_md,
                                f"stage=abstention;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0")
 
+        selected_backend = backend or self.backend
         try:
-            answer = (backend or self.backend).generate(query, passages)
+            answer = selected_backend.generate(query, passages)
         except (RuntimeError, ValueError) as exc:
             summary = LocalExtractiveBackend().generate(query, passages)
             answer = (
@@ -115,7 +116,7 @@ class MedLitPipeline:
             references = self.format_references(summary, passages)
             if references:
                 answer += f"\n\n{references}"
-            answer += "\n\nAI-generated, may be wrong."
+            answer += "\n\nDeterministic fallback; no LLM-generated answer is included."
             return QueryResult(
                 answer,
                 evidence_md,
@@ -127,7 +128,10 @@ class MedLitPipeline:
         references = self.format_references(answer, passages)
         if references:
             answer += f"\n\n{references}"
-        answer += "\n\nAI-generated, may be wrong."
+        if isinstance(selected_backend, OpenAICompatibleBackend):
+            answer += "\n\nAI-generated, may be wrong."
+        else:
+            answer += "\n\nDeterministic extractive response; no LLM or generative AI model was used."
         return QueryResult(answer, evidence_md,
                            f"stage=generation;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0")
 
