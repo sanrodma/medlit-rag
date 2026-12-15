@@ -40,8 +40,8 @@ pytest
 `medlit-ingest` currently reports that live ingestion is not implemented. Full
 MedlinePlus/PMC acquisition, dense retrieval, Spanish support and model-based
 ZeroGPU generation described by the FRD are not yet implemented. The hosted
-extractive answer function is ZeroGPU-decorated to run on a free ZeroGPU Space;
-it does not load a model or call a paid inference provider. See
+Gradio submit callback is ZeroGPU-decorated; its answer remains extractive and
+does not load a model or call a paid inference provider. See
 [DISCLAIMER.md](DISCLAIMER.md).
 
 ## Hugging Face and LLM configuration

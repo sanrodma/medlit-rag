@@ -1,8 +1,7 @@
 import os
 
 import gradio as gr
-from medlitrag.generation.backends import LocalExtractiveBackend, OpenAICompatibleBackend
-from medlitrag.models import Passage
+from medlitrag.generation.backends import OpenAICompatibleBackend
 from medlitrag.pipeline import MedLitPipeline, SCOPE_STATEMENT
 from medlitrag.safety import contains_identifier
 
@@ -86,15 +85,6 @@ CSS = """
 
 
 @zero_gpu
-def _hosted_extractive_generate(query: str, passages: list[tuple[Passage, float]]) -> str:
-    return LocalExtractiveBackend().generate(query, passages)
-
-
-class HuggingFaceExtractiveBackend(LocalExtractiveBackend):
-    def generate(self, query: str, passages: list[tuple[Passage, float]]) -> str:
-        return _hosted_extractive_generate(query, passages)
-
-
 def submit(message, history, retrieval_only, passage_count, provider, base_url, api_key, model, source, publication_year):
     if not message.strip():
         return history, "No evidence.", "No request submitted."
@@ -106,7 +96,7 @@ def submit(message, history, retrieval_only, passage_count, provider, base_url, 
         return history, result.evidence_markdown, result.diagnostics
 
     if HF_SPACE_MODE:
-        backend = HuggingFaceExtractiveBackend()
+        backend = PIPELINE.configure_backend("extractive")
     elif provider == "Free extractive demo":
         backend = PIPELINE.configure_backend("extractive")
     else:

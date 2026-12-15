@@ -110,14 +110,7 @@ def test_huggingface_mode_forces_free_backend(monkeypatch):
     import medlitrag.app as app
 
     monkeypatch.setattr(app, "HF_SPACE_MODE", True)
-    with (
-        patch.object(app.PIPELINE, "configure_backend", wraps=app.PIPELINE.configure_backend) as configure,
-        patch.object(
-            app,
-            "_hosted_extractive_generate",
-            wraps=app._hosted_extractive_generate,
-        ) as hosted_generate,
-    ):
+    with patch.object(app.PIPELINE, "configure_backend", wraps=app.PIPELINE.configure_backend) as configure:
         history, _, diagnostics = submit(
             "What is hypertension?",
             [],
@@ -131,7 +124,6 @@ def test_huggingface_mode_forces_free_backend(monkeypatch):
             "All",
         )
 
-    configure.assert_not_called()
-    hosted_generate.assert_called_once()
+    configure.assert_called_once_with("extractive")
     assert len(history) == 2
     assert "stage=generation" in diagnostics
