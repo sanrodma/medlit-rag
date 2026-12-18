@@ -1,6 +1,5 @@
 from medlitrag.pipeline import MedLitPipeline
 
-
 GOLD = [
     ("What is hypertension?", True),
     ("What is migraine?", True),

@@ -15,7 +15,10 @@ ALLOWED_ROOT_FILES = (
 )
 RUNTIME_FILES = (
     "app.py",
+    "config.py",
+    "coverage.py",
     "fallback_corpus.py",
+    "language.py",
     "models.py",
     "pipeline.py",
     "safety.py",
@@ -23,18 +26,20 @@ RUNTIME_FILES = (
 )
 RUNTIME_PACKAGES = {
     "generation": ("__init__.py", "backends.py", "prompt.py", "validator.py"),
-    "retrieval": ("__init__.py", "bm25.py", "pipeline.py", "rerank.py"),
+    "retrieval": ("__init__.py", "bm25.py", "dense.py", "fusion.py", "pipeline.py", "rerank.py"),
 }
 UPLOAD_ALLOW_PATTERNS = [
     "app.py",
     "README.md",
     "requirements.txt",
+    "config/*.yaml",
     "LICENSE",
     "NOTICE",
     "DISCLAIMER.md",
     "medlitrag/*.py",
     "medlitrag/generation/*.py",
     "medlitrag/retrieval/*.py",
+    "config/default.yaml",
 ]
 
 
@@ -44,6 +49,7 @@ def build_demo_staging(source: Path, repository_url: str) -> Path:
         raise ValueError("A valid HTTPS source repository URL is required")
     required_files = [source / name for name in ALLOWED_ROOT_FILES]
     required_files.append(source / "README.md")
+    required_files.append(source / "config" / "default.yaml")
     package_source = source / "src" / "medlitrag"
     required_files.extend(package_source / name for name in RUNTIME_FILES)
     for package, files in RUNTIME_PACKAGES.items():
@@ -65,6 +71,9 @@ def build_demo_staging(source: Path, repository_url: str) -> Path:
         target.mkdir()
         for name in files:
             shutil.copy2(package_source / package / name, target / name)
+    config_target = staging / "config"
+    config_target.mkdir()
+    shutil.copy2(source / "config" / "default.yaml", config_target / "default.yaml")
     (package_target / "repository.py").write_text(
         f"REPOSITORY_URL = {json.dumps(repository_url)}\n",
         encoding="utf-8",

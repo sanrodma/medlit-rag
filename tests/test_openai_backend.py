@@ -3,8 +3,11 @@ from unittest.mock import patch
 
 import pytest
 
-from medlitrag.generation.backends import LLM_MAX_OUTPUT_TOKENS, LLM_REQUEST_TIMEOUT_SECONDS
-from medlitrag.generation.backends import OpenAICompatibleBackend
+from medlitrag.generation.backends import (
+    LLM_MAX_OUTPUT_TOKENS,
+    LLM_REQUEST_TIMEOUT_SECONDS,
+    OpenAICompatibleBackend,
+)
 
 
 def test_openai_compatible_backend_normalizes_base_url():
@@ -30,7 +33,9 @@ def test_model_discovery_uses_openai_models_endpoint():
     backend = OpenAICompatibleBackend("http://127.0.0.1:1234", api_key="test-key")
     response = patch(
         "medlitrag.generation.backends.urlopen",
-        return_value=MockResponse(json.dumps({"data": [{"id": "model-a"}, {"id": "model-b"}]}).encode()),
+        return_value=MockResponse(
+            json.dumps({"data": [{"id": "model-a"}, {"id": "model-b"}]}).encode()
+        ),
     )
     with response as mocked_urlopen:
         assert backend.discover_models() == ["model-a", "model-b"]
@@ -52,16 +57,20 @@ def test_openai_compatible_backend_requires_model():
 def test_generate_accepts_text_parts_and_uses_long_local_runtime_budget():
     backend = OpenAICompatibleBackend("http://127.0.0.1:1234", model="local-model")
     response = MockResponse(
-        json.dumps({
-            "choices": [{
-                "message": {"content": [{"type": "text", "text": "A concise answer."}]},
-                "finish_reason": "stop",
-            }]
-        }).encode()
+        json.dumps(
+            {
+                "choices": [
+                    {
+                        "message": {"content": [{"type": "text", "text": "A concise answer."}]},
+                        "finish_reason": "stop",
+                    }
+                ]
+            }
+        ).encode()
     )
     with patch("medlitrag.generation.backends.urlopen", return_value=response) as mocked_urlopen:
         assert backend.generate("What is hypertension?", []) == "A concise answer."
-    request, = mocked_urlopen.call_args.args
+    (request,) = mocked_urlopen.call_args.args
     body = json.loads(request.data)
     assert body["max_tokens"] == LLM_MAX_OUTPUT_TOKENS
     assert mocked_urlopen.call_args.kwargs["timeout"] == LLM_REQUEST_TIMEOUT_SECONDS
@@ -72,12 +81,16 @@ def test_generate_accepts_text_parts_and_uses_long_local_runtime_budget():
 def test_empty_reasoning_only_completion_reports_token_limit_without_exposing_reasoning():
     backend = OpenAICompatibleBackend("http://127.0.0.1:1234", model="local-model")
     response = MockResponse(
-        json.dumps({
-            "choices": [{
-                "message": {"content": "", "reasoning_content": "private reasoning"},
-                "finish_reason": "length",
-            }]
-        }).encode()
+        json.dumps(
+            {
+                "choices": [
+                    {
+                        "message": {"content": "", "reasoning_content": "private reasoning"},
+                        "finish_reason": "length",
+                    }
+                ]
+            }
+        ).encode()
     )
     with patch("medlitrag.generation.backends.urlopen", return_value=response):
         with pytest.raises(RuntimeError, match="output-token limit") as exc:

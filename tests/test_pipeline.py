@@ -4,9 +4,9 @@ from urllib.error import URLError
 import pytest
 
 from medlitrag.app import COMMON_EXAMPLES, RARE_EXAMPLES, submit, toggle_controls
+from medlitrag.eval.run_eval import is_abstention
 from medlitrag.generation.backends import OpenAICompatibleBackend
 from medlitrag.pipeline import MedLitPipeline
-from medlitrag.eval.run_eval import is_abstention
 
 
 def test_answerable_question_has_citation():
@@ -124,8 +124,7 @@ def test_app_exposes_a_result_assessment_guide():
     hidden_app_index = next(
         index
         for index, component in enumerate(components)
-        if component.get("type") == "column"
-        and component.get("props", {}).get("visible") is False
+        if component.get("type") == "column" and component.get("props", {}).get("visible") is False
     )
 
     assert components[0]["type"] == "group"
@@ -188,7 +187,9 @@ def test_huggingface_mode_forces_free_backend(monkeypatch):
     import medlitrag.app as app
 
     monkeypatch.setattr(app, "HF_SPACE_MODE", True)
-    with patch.object(app.PIPELINE, "configure_backend", wraps=app.PIPELINE.configure_backend) as configure:
+    with patch.object(
+        app.PIPELINE, "configure_backend", wraps=app.PIPELINE.configure_backend
+    ) as configure:
         history, diagnostics = submit(
             "What is hypertension?",
             [],
@@ -240,9 +241,10 @@ def test_selected_local_llm_response_is_shown_in_chat(monkeypatch):
     generated_answer = "Hypertension is persistently elevated blood pressure [1]."
 
     monkeypatch.setattr(app, "HF_SPACE_MODE", False)
-    with patch.object(backend, "generate", return_value=generated_answer), patch.object(
-        app.PIPELINE, "configure_backend", return_value=backend
-    ) as configure:
+    with (
+        patch.object(backend, "generate", return_value=generated_answer),
+        patch.object(app.PIPELINE, "configure_backend", return_value=backend) as configure,
+    ):
         history, diagnostics = submit(
             "What is hypertension?",
             [],

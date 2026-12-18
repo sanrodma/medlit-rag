@@ -9,7 +9,9 @@ fusion:
 retrieval:
   top_k: 50
   context_passages: 6
-  abstention_threshold: 0.15
+  # Placeholder equal to the MVP's hard-coded value. GAP-RET-05 replaces it with a
+  # value calibrated on the dev split once the gold set exists.
+  abstention_threshold: 0.01
 generation:
   max_new_tokens: 320
   temperature: 0.0

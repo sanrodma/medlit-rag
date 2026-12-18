@@ -1,8 +1,9 @@
 import ast
-import sys
 import shutil
-from types import SimpleNamespace
+import sys
+from fnmatch import fnmatch
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -13,6 +14,7 @@ from scripts.deploy_huggingface import (
     ALLOWED_ROOT_FILES,
     RUNTIME_FILES,
     RUNTIME_PACKAGES,
+    UPLOAD_ALLOW_PATTERNS,
     build_demo_staging,
 )
 
@@ -24,6 +26,8 @@ def test_huggingface_staging_contains_only_runtime_and_demo_files(tmp_path):
 
     for name in ALLOWED_ROOT_FILES + ("README.md",):
         (source / name).write_text(name, encoding="utf-8")
+    (source / "config").mkdir()
+    (source / "config" / "default.yaml").write_text("embedder: x\n", encoding="utf-8")
     for name in RUNTIME_FILES:
         (package / name).write_text(name, encoding="utf-8")
     for folder, files in RUNTIME_PACKAGES.items():
@@ -36,14 +40,24 @@ def test_huggingface_staging_contains_only_runtime_and_demo_files(tmp_path):
 
     staging = build_demo_staging(source, "https://github.com/example/medlit-rag")
     try:
-        paths = {path.relative_to(staging).as_posix() for path in staging.rglob("*") if path.is_file()}
-        expected = set(ALLOWED_ROOT_FILES) | {"README.md", "medlitrag/repository.py"}
+        paths = {
+            path.relative_to(staging).as_posix() for path in staging.rglob("*") if path.is_file()
+        }
+        unmatched = [p for p in paths if not any(fnmatch(p, pat) for pat in UPLOAD_ALLOW_PATTERNS)]
+        assert not unmatched, f"Staged but never uploaded: {unmatched}"
+        expected = set(ALLOWED_ROOT_FILES) | {
+            "README.md",
+            "config/default.yaml",
+            "medlitrag/repository.py",
+        }
         expected.update(f"medlitrag/{name}" for name in RUNTIME_FILES)
         for folder, files in RUNTIME_PACKAGES.items():
             expected.update(f"medlitrag/{folder}/{name}" for name in files)
 
         assert paths == expected
-        assert "https://github.com/example/medlit-rag" in (staging / "README.md").read_text(encoding="utf-8")
+        assert "https://github.com/example/medlit-rag" in (staging / "README.md").read_text(
+            encoding="utf-8"
+        )
         assert "https://github.com/example/medlit-rag" in (
             staging / "medlitrag" / "repository.py"
         ).read_text(encoding="utf-8")

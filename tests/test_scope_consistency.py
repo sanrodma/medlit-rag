@@ -3,7 +3,6 @@ from pathlib import Path
 
 from medlitrag.pipeline import SCOPE_STATEMENT
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
