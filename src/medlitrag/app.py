@@ -16,7 +16,10 @@ except ModuleNotFoundError:
     def zero_gpu(function):
         return function
 else:
-    zero_gpu = spaces.GPU
+
+    def zero_gpu(function):
+        return spaces.GPU(duration=5)(function)
+
 
 try:
     from medlitrag.repository import REPOSITORY_URL
