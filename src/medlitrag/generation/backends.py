@@ -1,7 +1,7 @@
 import json
-from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
+from urllib.request import Request, urlopen
 
 from medlitrag.generation.prompt import build_prompt
 from medlitrag.generation.validator import extractive_answer
@@ -69,16 +69,21 @@ class OpenAICompatibleBackend:
         headers = {"Accept": "application/json", "Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        body = json.dumps({
-            "model": self.model,
-            "messages": [
-                {"role": "system", "content": "You are a citation-grounded RAG technology demonstration. Use only supplied passages and cite claims with [n]."},
-                {"role": "user", "content": build_prompt(query, passages)},
-            ],
-            "temperature": 0,
-            "seed": 42,
-            "max_tokens": LLM_MAX_OUTPUT_TOKENS,
-        }).encode("utf-8")
+        body = json.dumps(
+            {
+                "model": self.model,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "You are a citation-grounded RAG technology demonstration. Use only supplied passages and cite claims with [n].",
+                    },
+                    {"role": "user", "content": build_prompt(query, passages)},
+                ],
+                "temperature": 0,
+                "seed": 42,
+                "max_tokens": LLM_MAX_OUTPUT_TOKENS,
+            }
+        ).encode("utf-8")
         request = Request(
             f"{self.base_url}/chat/completions",
             data=body,

@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+
 from medlitrag.fallback_corpus import load_demo_passages
 
 

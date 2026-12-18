@@ -1,8 +1,9 @@
 import os
 
 import gradio as gr
+
 from medlitrag.generation.backends import OpenAICompatibleBackend
-from medlitrag.pipeline import MedLitPipeline, SCOPE_STATEMENT
+from medlitrag.pipeline import SCOPE_STATEMENT, MedLitPipeline
 from medlitrag.safety import contains_identifier
 
 HF_SPACE_MODE = bool(os.getenv("HF_SPACE_ID"))
@@ -73,7 +74,11 @@ REPOSITORY_LINK = (
     else "The GitHub repository link is shown on the Hugging Face Space card."
 )
 YEARS = sorted(
-    {passage.publication_year for passage in PIPELINE.retrieval.passages if passage.publication_year is not None},
+    {
+        passage.publication_year
+        for passage in PIPELINE.retrieval.passages
+        if passage.publication_year is not None
+    },
     reverse=True,
 )
 
@@ -100,11 +105,24 @@ CSS = """
 
 
 @zero_gpu
-def submit(message, history, retrieval_only, passage_count, provider, base_url, api_key, model, source, publication_year):
+def submit(
+    message,
+    history,
+    retrieval_only,
+    passage_count,
+    provider,
+    base_url,
+    api_key,
+    model,
+    source,
+    publication_year,
+):
     if not message.strip():
         return history, "No request submitted."
     if contains_identifier(message):
-        result = PIPELINE.answer(message, retrieval_only=retrieval_only, passage_count=passage_count)
+        result = PIPELINE.answer(
+            message, retrieval_only=retrieval_only, passage_count=passage_count
+        )
         history = history + [
             {"role": "user", "content": message},
             {"role": "assistant", "content": result.answer},
@@ -168,7 +186,9 @@ def discover_models(provider, base_url, api_key):
             "Hugging Face demo uses the free extractive backend; external model discovery is disabled.",
         )
     if provider == "Free extractive demo":
-        return gr.update(choices=["free-extractive"], value="free-extractive"), "Free extractive backend selected."
+        return gr.update(
+            choices=["free-extractive"], value="free-extractive"
+        ), "Free extractive backend selected."
     if not base_url.strip():
         return gr.update(choices=[], value=None), "Enter a compatible API base URL first."
     try:
@@ -239,7 +259,11 @@ Use the suggested questions to see what this small demo corpus can answer.
                         type="messages",
                         elem_classes=["chatbot"],
                     )
-                    message = gr.Textbox(label="Question", lines=2, placeholder="Ask a general question from the indexed sources")
+                    message = gr.Textbox(
+                        label="Question",
+                        lines=2,
+                        placeholder="Ask a general question from the indexed sources",
+                    )
                     send = gr.Button("Submit", variant="primary")
                     gr.Markdown(
                         "Common-topic prompts cover conditions in U.S. and Mexican public-health data; they are "
@@ -295,7 +319,9 @@ Use the suggested questions to see what this small demo corpus can answer.
                             allow_custom_value=True,
                             interactive=not HF_SPACE_MODE,
                         )
-                        discover = gr.Button("Discover / refresh models", interactive=not HF_SPACE_MODE)
+                        discover = gr.Button(
+                            "Discover / refresh models", interactive=not HF_SPACE_MODE
+                        )
                         discovery_status = gr.Markdown("Free extractive backend selected.")
                         source = gr.Dropdown(["All"] + SOURCES, value="All", label="Source filter")
                         publication_year = gr.Dropdown(
@@ -304,14 +330,15 @@ Use the suggested questions to see what this small demo corpus can answer.
                             label="Publication year",
                         )
                     with gr.Accordion("Language", open=False):
-                        gr.Markdown("English only. Spanish mode is disabled because source readiness has not been measured.")
+                        gr.Markdown(
+                            "English only. Spanish mode is disabled because source readiness has not been measured."
+                        )
                     diagnostics = gr.Textbox(label="Diagnostics", lines=3, interactive=False)
                     with gr.Accordion("About", open=False):
                         gr.Markdown(
                             "Current demo: BM25 retrieval with a lightweight lexical reranker and a built-in sample corpus. "
                             "The sample corpus does not include a published MedlinePlus/PMC snapshot. "
-                            f"Source code: {REPOSITORY_LINK}\n\n"
-                            + SCOPE_STATEMENT
+                            f"Source code: {REPOSITORY_LINK}\n\n" + SCOPE_STATEMENT
                         )
 
         def update_continue(checked):

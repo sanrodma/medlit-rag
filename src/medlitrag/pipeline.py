@@ -1,12 +1,13 @@
 import re
 import time
 from dataclasses import dataclass
+
+from medlitrag.config import get_config
 from medlitrag.fallback_corpus import load_demo_passages
 from medlitrag.generation.backends import LocalExtractiveBackend, OpenAICompatibleBackend
 from medlitrag.generation.validator import validate_citations
 from medlitrag.retrieval.pipeline import RetrievalPipeline
 from medlitrag.safety import contains_identifier, is_emergency, looks_personal
-
 
 SCOPE_STATEMENT = (
     "This is a technical demonstration of retrieval-augmented generation: it retrieves "
@@ -30,6 +31,7 @@ class MedLitPipeline:
         passages = load_demo_passages()
         self.retrieval = RetrievalPipeline(passages)
         self.backend = LocalExtractiveBackend()
+        self.config = get_config()
 
     def configure_backend(
         self,
@@ -72,7 +74,7 @@ class MedLitPipeline:
         if looks_personal(query):
             return QueryResult(
                 answer="This demo does not answer personal health, diagnosis, treatment, dosing or medication-choice questions. "
-                         "It can only summarize general text from its indexed sources.\n\nNo LLM was used for this safety response.",
+                "It can only summarize general text from its indexed sources.\n\nNo LLM was used for this safety response.",
                 evidence_markdown="No evidence is used for patient-specific requests.",
                 diagnostics="stage=scope_refusal;gpu_seconds=0",
             )
@@ -88,20 +90,30 @@ class MedLitPipeline:
 
         if retrieval_only:
             summary = LocalExtractiveBackend().generate(query, passages)
-            answer = (
-                "Retrieval-only summary from indexed passages:\n\n"
-                f"{summary}"
-            )
+            answer = f"Retrieval-only summary from indexed passages:\n\n{summary}"
             references = self.format_references(summary, passages)
             if references:
                 answer += f"\n\n{references}"
-            answer += "\n\nDeterministic retrieval/extraction; no LLM or generative AI model was used."
-            return QueryResult(answer, evidence_md, f"stage=retrieval_only;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0")
+            answer += (
+                "\n\nDeterministic retrieval/extraction; no LLM or generative AI model was used."
+            )
+            return QueryResult(
+                answer,
+                evidence_md,
+                f"stage=retrieval_only;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0",
+            )
 
         if not evidence_ok:
-            answer = "I could not find sufficient evidence in the indexed sources.\n\nNearest sources:\n" + self.format_nearest(passages)
-            return QueryResult(answer + "\n\nNo LLM was used because the indexed sources did not provide sufficient evidence.", evidence_md,
-                               f"stage=abstention;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0")
+            answer = (
+                "I could not find sufficient evidence in the indexed sources.\n\nNearest sources:\n"
+                + self.format_nearest(passages)
+            )
+            return QueryResult(
+                answer
+                + "\n\nNo LLM was used because the indexed sources did not provide sufficient evidence.",
+                evidence_md,
+                f"stage=abstention;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0",
+            )
 
         selected_backend = backend or self.backend
         try:
@@ -124,16 +136,35 @@ class MedLitPipeline:
             )
         errors = validate_citations(answer, passages)
         if errors:
-            answer += "\n\nCitation warning: " + "; ".join(errors)
+            if hasattr(selected_backend, "generate") and not isinstance(
+                selected_backend, LocalExtractiveBackend
+            ):
+                try:
+                    answer = selected_backend.generate(query, passages)
+                    errors = validate_citations(answer, passages)
+                except (RuntimeError, ValueError):
+                    answer = LocalExtractiveBackend().generate(query, passages)
+                    errors = validate_citations(answer, passages)
+                    answer += (
+                        "\n\nRetrieval-only fallback after generation citation validation failed."
+                    )
+            else:
+                answer = LocalExtractiveBackend().generate(query, passages)
+                errors = validate_citations(answer, passages)
+            if errors:
+                answer += "\n\nCitation warning: " + "; ".join(errors)
         references = self.format_references(answer, passages)
         if references:
             answer += f"\n\n{references}"
         if isinstance(selected_backend, OpenAICompatibleBackend):
             answer += "\n\nAI-generated, may be wrong."
         else:
-            answer += "\n\nDeterministic extractive response; no LLM or generative AI model was used."
-        return QueryResult(answer, evidence_md,
-                           f"stage=generation;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0")
+            answer += (
+                "\n\nDeterministic extractive response; no LLM or generative AI model was used."
+            )
+        return QueryResult(
+            answer, evidence_md, f"stage=generation;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0"
+        )
 
     @staticmethod
     def format_references(cited_text: str, passages) -> str:
@@ -165,11 +196,16 @@ class MedLitPipeline:
             lines.append(
                 f"**[{number}] {passage.source}: {passage.title} - {passage.section}**  \n"
                 f"{passage.text}  \n"
-                f"[Source]({passage.url}) | Licence: {passage.licence} | Retrieved: {passage.retrieval_date} | "
+                f"[Source]({passage.url}) | Licence: {passage.licence} | "
+                f"Retrieved: {passage.retrieval_date} | "
+                f"Publication year: {passage.publication_year or 'Not recorded'} | "
                 f"Score: {score:.4f}"
             )
         return "\n\n".join(lines)
 
     @staticmethod
     def format_nearest(passages) -> str:
-        return "\n".join(f"- {passage.source}: {passage.title} > {passage.section}" for passage, _ in passages[:3])
+        return "\n".join(
+            f"- {passage.source}: {passage.title} > {passage.section}"
+            for passage, _ in passages[:3]
+        )

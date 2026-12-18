@@ -14,6 +14,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest>=8,<9",
+  "ruff>=0.8,<1",
 ]
 hf = [
   "huggingface_hub>=0.25,<1",
@@ -26,8 +27,24 @@ reranker = [
 medlit-ingest = "medlitrag.ingest.run:main"
 medlit-index = "medlitrag.index:main"
 medlit-evaluate = "medlitrag.eval.run_eval:main"
+medlit-spanish-readiness = "medlitrag.language:spanish_readiness_main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+# Existing UI copy and fixture/source strings exceed line-length limits.
+[tool.ruff.lint.per-file-ignores]
+"src/medlitrag/app.py" = ["E501"]
+"src/medlitrag/fallback_corpus.py" = ["E501"]
+"src/medlitrag/generation/backends.py" = ["E501"]
+"src/medlitrag/generation/prompt.py" = ["E501"]
+"src/medlitrag/pipeline.py" = ["E501"]

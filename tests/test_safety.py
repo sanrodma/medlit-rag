@@ -1,4 +1,4 @@
-from medlitrag.safety import contains_identifier, looks_personal, is_emergency
+from medlitrag.safety import contains_identifier, is_emergency, looks_personal
 
 
 def test_identifier_warning():

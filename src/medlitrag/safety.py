@@ -1,6 +1,5 @@
 import re
 
-
 IDENTIFIER_PATTERNS = [
     re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
     re.compile(r"\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]\d{4}\b"),
@@ -9,8 +8,14 @@ IDENTIFIER_PATTERNS = [
 ]
 
 OUT_OF_SCOPE = re.compile(
-    r"\b(dose|dosage|medication choice|which (drug|medicine)|diagnos(?:e|is)|treat(?:ment)?|"
-    r"my (symptom|symptoms|pain|condition)|i have|i am taking|interact(?:ion)?s?)\b",
+    r"\b("
+    r"what dose (?:should|can) i take|which (?:drug|medicine) should i take|"
+    r"what is my diagnosis|"
+    r"medication choice for me|my (?:symptom|symptoms|pain|condition)|"
+    r"i have (?:been )?diagnosed|i am taking|do i have|can you diagnose me|"
+    r"what (?:drug|medicine|medication) for me|prescribe(?: me)?|"
+    r"dose should i take|dosage should i take"
+    r")\b",
     re.IGNORECASE,
 )
 
