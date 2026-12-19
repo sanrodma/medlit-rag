@@ -1,0 +1,6 @@
+<article article-type="review" xml:lang="en" xmlns:xml="http://www.w3.org/XML/1998/namespace">
+  <front><journal-meta><journal-title-group><journal-title>Journal of Synthetic Data</journal-title></journal-title-group></journal-meta>
+    <article-meta><article-title>Synthetic review CC0</article-title><contrib-group><contrib contrib-type="author"><name><given-names>Ada</given-names><surname>Example</surname></name></contrib></contrib-group><pub-date><year>2025</year><month>3</month></pub-date><abstract><p>A synthetic abstract for parser testing.</p></abstract></article-meta>
+  </front>
+  <body><sec><title>Results</title><p>Safe synthetic results are described here.</p><sec><title>Drug dosage</title><p>Excluded drug content.</p></sec></sec><sec><title>References</title><p>Excluded references.</p></sec><sec><title>Methods</title><p>One dose is 10 mg and another is 20 mg per day.</p><table-wrap><table><tr><td>Omitted table content</td></tr></table></table-wrap><fig><caption><p>Omitted figure text.</p></caption></fig></sec></body>
+</article>

@@ -1,0 +1,11 @@
+<health-topics date-generated="12/18/2026" total="3">
+  <health-topic id="100" date-created="01/02/2020" language="English" title="Sample Condition" url="https://medlineplus.gov/sample.html">
+    <full-summary>&lt;p&gt;Sample condition overview. A second sentence describes the public topic.&lt;/p&gt;</full-summary>
+  </health-topic>
+  <health-topic id="101" date-created="02/03/2021" language="Spanish" title="Condicion de muestra" url="https://medlineplus.gov/spanish/sample.html">
+    <full-summary>&lt;p&gt;Resumen de condicion de muestra.&lt;/p&gt;</full-summary>
+  </health-topic>
+  <health-topic id="102" date-created="02/03/2021" language="English" title="Blocked" url="https://medlineplus.gov/ency/article/blocked.htm">
+    <full-summary>&lt;p&gt;This encyclopedia content must not be indexed.&lt;/p&gt;</full-summary>
+  </health-topic>
+</health-topics>

@@ -1,5 +1,11 @@
 from medlitrag.models import Passage
 
+GENETICS_FIXTURE_DATE_EXCEPTIONS = {
+    "genetics-progeria-1": "Publication/update date was not verified in the Phase 2 brief.",
+    "genetics-fop-1": "Publication/update date was not verified in the Phase 2 brief.",
+    "genetics-niemann-pick-c-1": "Publication/update date was not verified in the Phase 2 brief.",
+}
+
 
 def load_demo_passages() -> list[Passage]:
     return [
@@ -236,6 +242,8 @@ def load_demo_passages() -> list[Passage]:
             credit="Source: MedlinePlus Genetics, National Library of Medicine",
             retrieval_date="2026-12-15",
             document_id="medlineplus-genetics-alkaptonuria",
+            publication_date="2025-03-10",
+            publication_year=2025,
         ),
         Passage(
             id="genetics-niemann-pick-c-1",
@@ -260,5 +268,7 @@ def load_demo_passages() -> list[Passage]:
             credit="Source: MedlinePlus Genetics, National Library of Medicine",
             retrieval_date="2026-12-15",
             document_id="medlineplus-genetics-gaucher",
+            publication_date="2022-11-01",
+            publication_year=2022,
         ),
     ]

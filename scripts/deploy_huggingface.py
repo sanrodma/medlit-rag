@@ -17,6 +17,7 @@ RUNTIME_FILES = (
     "app.py",
     "config.py",
     "coverage.py",
+    "corpus.py",
     "fallback_corpus.py",
     "language.py",
     "models.py",

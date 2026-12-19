@@ -3,7 +3,7 @@ import time
 from dataclasses import dataclass
 
 from medlitrag.config import get_config
-from medlitrag.fallback_corpus import load_demo_passages
+from medlitrag.corpus import load_runtime_corpus
 from medlitrag.generation.backends import LocalExtractiveBackend, OpenAICompatibleBackend
 from medlitrag.generation.validator import validate_citations
 from medlitrag.retrieval.pipeline import RetrievalPipeline
@@ -28,8 +28,11 @@ class QueryResult:
 
 class MedLitPipeline:
     def __init__(self):
-        passages = load_demo_passages()
-        self.retrieval = RetrievalPipeline(passages)
+        corpus = load_runtime_corpus()
+        self.corpus_status = corpus.status
+        self.spanish_enabled = corpus.spanish_enabled
+        self.spanish_reason = corpus.spanish_reason
+        self.retrieval = RetrievalPipeline(corpus.passages)
         self.backend = LocalExtractiveBackend()
         self.config = get_config()
 
@@ -51,6 +54,7 @@ class MedLitPipeline:
         passage_count: int = 6,
         source: str | None = None,
         publication_year: int | None = None,
+        language: str | None = None,
         backend: LocalExtractiveBackend | OpenAICompatibleBackend | None = None,
     ) -> QueryResult:
         start = time.perf_counter()
@@ -84,6 +88,7 @@ class MedLitPipeline:
             limit=passage_count,
             source=source,
             publication_year=publication_year,
+            language=language,
         )
         evidence_md = self.format_evidence(passages)
         retrieval_ms = (time.perf_counter() - start) * 1000
@@ -104,13 +109,12 @@ class MedLitPipeline:
             )
 
         if not evidence_ok:
-            answer = (
-                "I could not find sufficient evidence in the indexed sources.\n\nNearest sources:\n"
-                + self.format_nearest(passages)
-            )
+            answer = "I could not find sufficient evidence in the indexed sources."
+            if passages:
+                answer += "\n\nNearest sources:\n" + self.format_nearest(passages)
+            answer += "\n\nNo LLM was used because the indexed sources did not provide sufficient evidence."
             return QueryResult(
-                answer
-                + "\n\nNo LLM was used because the indexed sources did not provide sufficient evidence.",
+                answer,
                 evidence_md,
                 f"stage=abstention;retrieval_ms={retrieval_ms:.1f};gpu_seconds=0",
             )

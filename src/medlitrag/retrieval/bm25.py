@@ -100,6 +100,7 @@ class BM25Index:
         top_k: int = 50,
         source: str | None = None,
         publication_year: int | None = None,
+        language: str | None = None,
     ) -> list[tuple[Passage, float]]:
         query_tokens = tokenize_query(query)
         if not query_tokens:
@@ -112,6 +113,7 @@ class BM25Index:
             for passage, score, document_tokens in zip(self.passages, scores, self.corpus_tokens)
             if (source is None or passage.source == source)
             and (publication_year is None or passage.publication_year == publication_year)
+            and (language is None or passage.language == language)
             and query_terms.intersection(document_tokens)
         ]
         ranked.sort(key=lambda pair: pair[1], reverse=True)

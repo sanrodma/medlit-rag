@@ -1,0 +1,19 @@
+<summaries xmlns="https://medlineplus.gov/download/ghr-summaries-20250602.xsd">
+  <health-condition-summary id="1">
+    <name>Condition With Date</name>
+    <ghr-page>https://medlineplus.gov/genetics/condition/condition-with-date</ghr-page>
+    <text-list>
+      <text><text-role>description</text-role><html><p>A synthetic genetic condition description.</p></html></text>
+      <text><text-role>frequency</text-role><html><p>This synthetic condition is rare.</p></html></text>
+      <text><text-role>other</text-role><html><p>This unrelated role is omitted.</p></html></text>
+    </text-list>
+    <reviewed>2025-03</reviewed>
+  </health-condition-summary>
+  <health-condition-summary id="2">
+    <name>Condition Without Date</name>
+    <ghr-page>https://medlineplus.gov/genetics/condition/condition-without-date</ghr-page>
+    <text-list>
+      <text><text-role>description</text-role><html><p>Another synthetic condition.</p></html></text>
+    </text-list>
+  </health-condition-summary>
+</summaries>
