@@ -71,6 +71,7 @@ PROVIDER_DEFAULTS = {
     "Custom OpenAI-compatible endpoint": "",
 }
 SOURCES = sorted({passage.source for passage in PIPELINE.retrieval.passages})
+HAS_SPANISH = any(passage.language == "es" for passage in PIPELINE.retrieval.passages)
 REPOSITORY_LINK = (
     f"[medlit-rag]({REPOSITORY_URL})"
     if REPOSITORY_URL
@@ -119,6 +120,7 @@ def submit(
     model,
     source,
     publication_year,
+    language="en",
 ):
     if not message.strip():
         return history, "No request submitted."
@@ -160,6 +162,7 @@ def submit(
         passage_count=passage_count,
         source=None if source == "All" else source,
         publication_year=selected_year,
+        language=language if language in {"en", "es"} else None,
         backend=backend,
     )
     response = result.answer
@@ -219,12 +222,14 @@ def build_app():
             with gr.Column(elem_classes=["scope-page"]):
                 gr.Markdown("## Scope and acceptance")
                 gr.Markdown(SCOPE_STATEMENT)
+                gr.Markdown("[Read the disclaimer and acceptable-use terms](DISCLAIMER.md).")
                 accepted = gr.Checkbox(
                     label="I understand this, I accept that I use it at my own risk, and I release the author from liability to the extent the law allows."
                 )
                 continue_button = gr.Button("Continue", variant="primary", interactive=False)
 
         with gr.Column(visible=False) as chat_page:
+            gr.Markdown(f"**{PIPELINE.corpus_status}**")
             gr.Markdown(f"<div class='banner' role='note'>{BANNER}</div>")
             with gr.Accordion(
                 "How to use and assess results",
@@ -333,15 +338,56 @@ Use the suggested questions to see what this small demo corpus can answer.
                             label="Publication year",
                         )
                     with gr.Accordion("Language", open=False):
-                        gr.Markdown(
-                            "English only. Spanish mode is disabled because source readiness has not been measured."
-                        )
+                        if HAS_SPANISH:
+                            language_filter = gr.Dropdown(
+                                choices=[("English", "en")]
+                                + ([("Spanish", "es")] if PIPELINE.spanish_enabled else []),
+                                value="en",
+                                label="Answer language",
+                                info=(
+                                    "Spanish uses only its passing Spanish source partition."
+                                    if PIPELINE.spanish_enabled
+                                    else f"Spanish is disabled: {PIPELINE.spanish_reason}"
+                                ),
+                            )
+                        else:
+                            language_filter = None
+                            gr.Markdown(
+                                "English only. Spanish mode is disabled because this corpus has no "
+                                "Spanish passages or has not passed readiness."
+                            )
                     diagnostics = gr.Textbox(label="Diagnostics", lines=3, interactive=False)
                     with gr.Accordion("About", open=False):
                         gr.Markdown(
-                            "Current demo: BM25 retrieval with a lightweight lexical reranker and a built-in sample corpus. "
-                            "The sample corpus does not include a published MedlinePlus/PMC snapshot. "
-                            f"Source code: {REPOSITORY_LINK}\n\n" + SCOPE_STATEMENT
+                            "## Acceptable use\n\n"
+                            "Nothing the demo shows is medical advice, and the author is not furnishing "
+                            "medical, legal or other professional advice.\n\n"
+                            "Each user is solely responsible for how they use the outputs.\n\n"
+                            "You may not use this demo, its code, its data or its outputs:\n\n"
+                            "- for clinical use, meaning to diagnose, treat, monitor or make decisions "
+                            "about the health or care of any person, including in research studies;\n"
+                            "- to make automated decisions that affect a person's health, safety or legal "
+                            "rights;\n"
+                            "- to claim medical, legal or other professional expertise, or to present "
+                            "outputs as professional advice;\n"
+                            "- to enter, infer or reveal personal, patient or other sensitive information "
+                            "about any individual;\n"
+                            "- to present AI-generated output as written by a human or by a professional;\n"
+                            "- to bypass the demo's safety checks or refusals.\n\n"
+                            "If you think you or someone else has a medical emergency, call your local "
+                            "emergency number. This demo is provided as is, with no warranty.\n\n"
+                            "The author may change, suspend or withdraw the demo, the code and the dataset "
+                            "at any time without notice.\n\n"
+                            "## Model and data card\n\n"
+                            f"{PIPELINE.corpus_status}\n\n"
+                            "Sources and licences: MedlinePlus health topics and Genetics summaries "
+                            "are U.S. federal public domain with attribution; PMC Open Access records "
+                            "are CC0 or CC BY only with per-record attribution. No external model is used; "
+                            "retrieval uses a deterministic built-in hash-vector stand-in. No quality "
+                            "figures are reported for this phase.\n\n"
+                            f"Intended use: technical RAG demonstration only. Out of scope: clinical "
+                            "use, personal or sensitive information, and individual health advice.\n\n"
+                            f"Source code: {REPOSITORY_LINK}\n\n{SCOPE_STATEMENT}"
                         )
 
         def update_continue(checked):
@@ -371,6 +417,8 @@ Use the suggested questions to see what this small demo corpus can answer.
             source,
             publication_year,
         ]
+        if language_filter is not None:
+            submit_inputs.append(language_filter)
         send.click(submit, submit_inputs, [chatbot, diagnostics])
         message.submit(submit, submit_inputs, [chatbot, diagnostics])
     return demo

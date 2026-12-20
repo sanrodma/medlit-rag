@@ -20,6 +20,7 @@ logs/
 flagged/
 data/
 eval/results/
+*.zip
 
 # Environment and secrets
 .env

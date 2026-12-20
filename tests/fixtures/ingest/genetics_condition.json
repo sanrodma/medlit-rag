@@ -1,0 +1,21 @@
+{
+  "_comment": "Synthetic record shaped like the MedlinePlus Genetics condition JSON export.",
+  "name": "Synthetic JSON Condition",
+  "ghr_page": "https://medlineplus.gov/genetics/condition/synthetic-json-condition",
+  "reviewed": "2024-02",
+  "published": "2024-02-15",
+  "text-list": [
+    {
+      "text": {
+        "text-role": "description",
+        "html": "<p>Synthetic condition prose for parser testing.</p>"
+      }
+    },
+    {
+      "text": {
+        "text-role": "other",
+        "html": "<p>This unrelated section must be omitted.</p>"
+      }
+    }
+  ]
+}

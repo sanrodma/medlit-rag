@@ -1,0 +1,6 @@
+These small fixtures use synthetic prose and the published source XML shapes.
+Schema/source references:
+https://medlineplus.gov/xml/mplus_topics_2012-06-01.dtd
+https://medlineplus.gov/download/ghr-summaries.xml
+https://pmc-oa-opendata.s3.amazonaws.com/README.txt
+No production article text is copied into these test fixtures.

@@ -20,4 +20,47 @@ language:
   default: en
   spanish_enabled: false
 dataset:
-  revision: main
+  repository_id: chicotillox/medlit-rag-corpus
+  # Set to the 40-character commit printed by medlit-publish before Space deployment.
+  revision: null
+ingestion:
+  medlineplus_index_url: https://medlineplus.gov/xml.html
+  medlineplus_xml_pattern: mplus_topics_compressed_([0-9]{4}-[0-9]{2}-[0-9]{2})\.zip
+  genetics_compendium_url: https://medlineplus.gov/download/ghr-summaries.xml
+  genetics_topic_index_url: https://medlineplus.gov/download/TopicIndex.xml
+  pmc_bucket_url: https://pmc-oa-opendata.s3.amazonaws.com/
+  ncbi_esearch_url: https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi
+  pmc_query_template: '({term}[Title/Abstract]) AND (review[Publication Type]) AND (open_access[Filter] OR author_manuscript[Filter])'
+  pmc_rejection_license_codes:
+    - CC0
+    - CC BY
+  pmc_cap_per_topic: 20
+  pmc_search_multiplier: 3
+  timeout_seconds: 30
+  retries: 4
+  minimum_gap_seconds:
+    ncbi.nlm.nih.gov: 0.5
+    default: 0.2
+  max_chunk_chars: 1200
+  excluded_section_words:
+    - dose
+    - dosage
+    - dosing
+    - drug
+    - drugs
+    - medication
+    - medications
+    - pharmacolog
+  excluded_section_names:
+    - references
+    - acknowledgments
+    - acknowledgements
+    - funding
+    - conflict of interest
+    - author contributions
+    - data availability
+    - appendix
+  dose_pattern: '\b\d+(?:\.\d+)?\s*(?:mg|mcg|[µμ]g|g|mL|IU|units?)(?:\s*(?:/|per)\s*(?:kg|day|dose))?\b'
+coverage:
+  minimum_pmc_review_articles: 10
+  heldout_fraction: 0.2

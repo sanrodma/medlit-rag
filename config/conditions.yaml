@@ -44,3 +44,44 @@ tiers:
     - Hutchinson-Gilford progeria
     - Fibrodysplasia ossificans progressiva
     - Alkaptonuria
+frequency_metadata:
+  Hypertension: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Type 2 diabetes: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Obesity: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Asthma: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Migraine: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Gastro-esophageal reflux disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Osteoarthritis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Chronic kidney disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Hypothyroidism: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Rheumatoid arthritis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Sepsis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Traumatic brain injury: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Limb fracture: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Heart failure: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Atrial fibrillation: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Hyperthyroidism: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Pulmonary embolism: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Appendicitis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Alopecia areata: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Multiple sclerosis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Crohn disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Parkinson disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Systemic lupus erythematosus: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Sarcoidosis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Myasthenia gravis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Amyotrophic lateral sclerosis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Cystic fibrosis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Addison disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Huntington disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Systemic sclerosis: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Marfan syndrome: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Sickle cell disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Wilson disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Fabry disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Pompe disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Gaucher disease: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Niemann-Pick disease type C: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Hutchinson-Gilford progeria: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Fibrodysplasia ossificans progressiva: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}
+  Alkaptonuria: {frequency_per_10k: null, frequency_source_url: null, frequency_source_date: null}

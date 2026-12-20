@@ -9,6 +9,7 @@ dependencies = [
   "numpy>=1.26,<3",
   "rank-bm25>=0.2.2,<0.3",
   "pyyaml>=6,<7",
+  "huggingface_hub==0.36.0",
 ]
 
 [project.optional-dependencies]
@@ -17,7 +18,7 @@ dev = [
   "ruff>=0.8,<1",
 ]
 hf = [
-  "huggingface_hub>=0.25,<1",
+  "huggingface_hub==0.36.0",
 ]
 reranker = [
   "sentence-transformers>=3,<6",
@@ -28,6 +29,8 @@ medlit-ingest = "medlitrag.ingest.run:main"
 medlit-index = "medlitrag.index:main"
 medlit-evaluate = "medlitrag.eval.run_eval:main"
 medlit-spanish-readiness = "medlitrag.language:spanish_readiness_main"
+medlit-publish = "medlitrag.publish:main"
+medlit-coverage = "medlitrag.coverage:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

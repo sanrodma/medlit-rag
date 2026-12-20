@@ -39,6 +39,7 @@ class HashEmbeddingDenseIndex:
         top_k: int = 50,
         source: str | None = None,
         publication_year: int | None = None,
+        language: str | None = None,
     ) -> list[tuple[Passage, float]]:
         if not self.passages:
             return []
@@ -46,8 +47,10 @@ class HashEmbeddingDenseIndex:
         scores = self.vectors @ query_vector
         ranked = []
         for passage, score in zip(self.passages, scores):
-            if (source is None or passage.source == source) and (
-                publication_year is None or passage.publication_year == publication_year
+            if (
+                (source is None or passage.source == source)
+                and (publication_year is None or passage.publication_year == publication_year)
+                and (language is None or passage.language == language)
             ):
                 ranked.append((passage, float(score)))
         ranked.sort(key=lambda item: item[1], reverse=True)

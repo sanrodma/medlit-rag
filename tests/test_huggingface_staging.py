@@ -78,14 +78,19 @@ def test_space_readme_metadata_uses_supported_colors():
 
     assert metadata["colorFrom"] in supported_colors
     assert metadata["colorTo"] in supported_colors
+    assert metadata["python_version"] == "3.12"
 
 
 def test_huggingface_numpy_pin_supports_python_310():
-    requirements = (Path(__file__).resolve().parents[1] / "requirements.txt").read_text(
+    root = Path(__file__).resolve().parents[1]
+    requirements = (root / "requirements.txt").read_text(encoding="utf-8")
+    workflow = (root / ".github" / "workflows" / "deploy-huggingface.yml").read_text(
         encoding="utf-8"
     )
 
     assert "numpy==2.2.6" in requirements.splitlines()
+    assert "huggingface_hub==0.36.0" in requirements.splitlines()
+    assert 'python -m pip install "huggingface_hub==0.36.0"' in workflow
 
 
 def test_staged_gradio_submit_callback_is_zero_gpu_decorated(tmp_path):
@@ -93,6 +98,9 @@ def test_staged_gradio_submit_callback_is_zero_gpu_decorated(tmp_path):
     staging = build_demo_staging(source, "https://github.com/sanrodma/medlit-rag")
     try:
         app_source = (staging / "medlitrag" / "app.py").read_text(encoding="utf-8")
+        disclaimer = (staging / "DISCLAIMER.md").read_text(encoding="utf-8")
+        assert "## Acceptable use" in disclaimer
+        assert "## Acceptable use" in app_source
         module = ast.parse(app_source)
         submit = next(
             node

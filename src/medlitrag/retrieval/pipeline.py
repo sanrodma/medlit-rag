@@ -32,18 +32,21 @@ class RetrievalPipeline:
         limit: int = 6,
         source: str | None = None,
         publication_year: int | None = None,
+        language: str | None = None,
     ) -> tuple[list[tuple[Passage, float]], bool]:
         lexical = self.lexical.search(
             query,
             top_k=self.top_k,
             source=source,
             publication_year=publication_year,
+            language=language,
         )
         dense = self.dense.search(
             query,
             top_k=self.top_k,
             source=source,
             publication_year=publication_year,
+            language=language,
         )
         hybrid = reciprocal_rank_fusion(dense, lexical, k=self.rrf_k)
         reranked = rerank(query, hybrid, limit)
